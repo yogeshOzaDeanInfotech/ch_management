@@ -468,8 +468,8 @@ export default function Employees() {
                             Employee Management
                         </h1>
                         <p className="text-gray-600 text-lg">
-                            Manage your organization's workforce and employee
-                            information
+                            Manage your organization&apos;s workforce and
+                            employee information
                         </p>
                     </div>
 

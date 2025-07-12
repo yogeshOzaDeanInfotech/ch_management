@@ -265,7 +265,7 @@ export default function Departments() {
                             Department Management
                         </h1>
                         <p className="text-gray-600 text-lg">
-                            Manage your organization's departments and their
+                            Manage your organization&apos;s departments and their
                             structure
                         </p>
                     </div>
@@ -378,7 +378,7 @@ export default function Departments() {
                         title="Delete Department"
                         description={
                             departmentToDelete
-                                ? `Are you sure you want to delete "${departmentToDelete.name}"? This action cannot be undone and will affect all associated employees.`
+                                ? `Are you sure you want to delete &quot;${departmentToDelete.name}&quot;? This action cannot be undone and will affect all associated employees.`
                                 : "Are you sure you want to delete this department?"
                         }
                         onConfirm={confirmDelete}
