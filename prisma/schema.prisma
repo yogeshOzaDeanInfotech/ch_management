@@ -1,0 +1,111 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model Department {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  employees Employee[]
+
+  @@map("departments")
+}
+
+model Employee {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  employeeId   String   @unique // Auto-generated employee ID
+  name         String
+  mobile       String?
+  email        String?   @unique
+  doj          DateTime? // Date of joining
+  skills       String?
+  aadhar       String?   @unique
+  pan          String?   @unique
+  dob          DateTime? // Date of birth
+  qualification String?
+  avatarUrl    String?  // Profile picture URL
+  aadharFileUrl String? // Aadhar card document URL
+  panFileUrl   String?  // PAN card document URL
+  otherFiles   Json?    // Array of other document URLs and their descriptions
+  post         String?
+  address      String?
+  contact      String?
+  guardianName String?
+  postalCode   String?
+  references   String?
+  departmentId String    @db.ObjectId
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  cheques    Cheque[]
+
+  @@map("employees")
+}
+
+enum ChequeStatus {
+  CANCELLED
+  PASS
+  REVERT
+  HOLD
+}
+
+model Cheque {
+  id                   String       @id @default(auto()) @map("_id") @db.ObjectId
+  chequeNo             String       @unique
+  amount               Float
+  payeeName            String
+  bankName             String
+  issueDate            DateTime
+  status               ChequeStatus @default(HOLD)
+  allocatedEmployeeId  String       @db.ObjectId
+  imageUrl             String?      // Optional field for cheque image
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  // Relations
+  allocatedEmployee Employee @relation(fields: [allocatedEmployeeId], references: [id], onDelete: Cascade)
+
+  @@map("cheques")
+}
+
+model AuditLog {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  adminId    String   @db.ObjectId
+  action     String   // CREATE, UPDATE, DELETE
+  entityType String   // DEPARTMENT, EMPLOYEE, CHEQUE
+  entityId   String
+  timestamp  DateTime @default(now())
+  details    String?  // Optional JSON string for additional details
+
+  // Relations
+  admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}

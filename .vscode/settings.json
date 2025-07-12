@@ -1,0 +1,76 @@
+{
+  // 🖼 Theme & Icons
+  "workbench.colorTheme": "Dark Chai", // install: sdras.night-owl
+  "workbench.iconTheme": "material-icon-theme",
+  "workbench.startupEditor": "none",
+
+  // 🔤 Fonts & Typography (Monaspace with large size)
+  "editor.fontFamily": "'Monaspace Neon', 'Monaspace Radon', 'Monaspace Argon', 'Fira Code', monospace",
+  "editor.fontSize": 17,
+  "editor.lineHeight": 26,
+  "editor.fontLigatures": true,
+  "terminal.integrated.fontFamily": "'Monaspace Neon', monospace",
+  "terminal.integrated.fontSize": 15,
+
+  // ⌨️ Cursor & Smoothness
+  "editor.cursorBlinking": "smooth",
+  "editor.cursorStyle": "line",
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.smoothScrolling": true,
+
+  // 🎨 Visual Enhancements
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "editor.renderWhitespace": "all",
+  "editor.renderControlCharacters": true,
+  "editor.minimap.enabled": false,
+  "workbench.statusBar.visible": true,
+  "breadcrumbs.enabled": true,
+
+  // ✍️ Formatting & Linting
+  "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
+  "eslint.format.enable": true,
+  "prettier.singleQuote": true,
+  "prettier.semi": true,
+  "prettier.trailingComma": "es5",
+  "prettier.arrowParens": "avoid",
+
+  // ⚡ Productivity
+  "editor.inlineSuggest.enabled": true,
+  "editor.quickSuggestions": {
+    "other": true,
+    "comments": false,
+    "strings": true
+  },
+  "git.enableSmartCommit": true,
+
+  // ✅ Auto Save
+  "files.autoSave": "afterDelay",
+  "files.autoSaveDelay": 1000,
+
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "explorer.confirmDelete": false,
+  "explorer.confirmDragAndDrop": false,
+  "files.exclude": {
+    "**/.git": true,
+    "**/.DS_Store": true,
+    "**/node_modules": true,
+    "**/dist": true
+  },
+
+  // Tailwind Setup
+  "tailwindCSS.includeLanguages": {
+    "plaintext": "html",
+    "javascript": "javascript",
+    "typescript": "typescript",
+    "javascriptreact": "javascriptreact",
+    "typescriptreact": "typescriptreact"
+  },
+
+  // Zen Mode - Optional
+  "zenMode.fullScreen": true,
+  "zenMode.restore": true
+}
