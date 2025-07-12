@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../auth/[...nextauth]";
 import { prisma } from "../../../lib/prisma";
+import { generateEmployeeId } from "../../../lib/utils";
 import {
     createAuditLog,
     AUDIT_ACTIONS,
@@ -71,6 +72,10 @@ export default async function handler(req, res) {
                     postalCode,
                     references,
                     departmentId,
+                    avatarUrl,
+                    aadharFileUrl,
+                    panFileUrl,
+                    otherFiles,
                 } = req.body;
 
                 if (!name || !departmentId) {
@@ -90,8 +95,11 @@ export default async function handler(req, res) {
                         .json({ error: "Department not found" });
                 }
 
+                const employeeId = await generateEmployeeId();
+
                 const employee = await prisma.employee.create({
                     data: {
+                        employeeId,
                         name: name.trim(),
                         mobile,
                         email,
@@ -101,6 +109,10 @@ export default async function handler(req, res) {
                         pan,
                         dob: dob ? new Date(dob) : null,
                         qualification,
+                        avatarUrl,
+                        aadharFileUrl,
+                        panFileUrl,
+                        otherFiles,
                         post,
                         address,
                         contact,

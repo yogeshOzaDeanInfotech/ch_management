@@ -292,6 +292,10 @@ export default function Employees() {
             departmentId: employee.departmentId || "",
         };
         reset(formData);
+        setValue("avatarUrl", employee.avatarUrl || "");
+        setValue("aadharFileUrl", employee.aadharFileUrl || "");
+        setValue("panFileUrl", employee.panFileUrl || "");
+        setOtherFiles(employee.otherFiles || []);
         setIsDialogOpen(true);
     };
 
@@ -320,6 +324,10 @@ export default function Employees() {
             references: "",
             departmentId: "",
         });
+        setValue("avatarUrl", "");
+        setValue("aadharFileUrl", "");
+        setValue("panFileUrl", "");
+        setOtherFiles([]);
         setIsDialogOpen(true);
     };
 
@@ -338,6 +346,15 @@ export default function Employees() {
     };
 
     const columns = [
+        {
+            header: "ID",
+            key: "employeeId",
+            render: (employee) => (
+                <span className="font-mono text-sm text-gray-900">
+                    {employee.employeeId}
+                </span>
+            ),
+        },
         {
             header: "Employee",
             key: "name",
