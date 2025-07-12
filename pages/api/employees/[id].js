@@ -72,6 +72,10 @@ export default async function handler(req, res) {
                     postalCode,
                     references,
                     departmentId,
+                    avatarUrl,
+                    aadharFileUrl,
+                    panFileUrl,
+                    otherFiles,
                 } = req.body;
 
                 if (!name || !departmentId) {
@@ -116,6 +120,10 @@ export default async function handler(req, res) {
                         pan,
                         dob: dob ? new Date(dob) : null,
                         qualification,
+                        avatarUrl,
+                        aadharFileUrl,
+                        panFileUrl,
+                        otherFiles,
                         post,
                         address,
                         contact,

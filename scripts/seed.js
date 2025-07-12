@@ -107,11 +107,14 @@ async function main() {
     ];
 
     const createdEmployees = [];
-    for (const emp of employees) {
+    for (const [index, emp] of employees.entries()) {
         const employee = await prisma.employee.upsert({
             where: { email: emp.email },
             update: {},
-            create: emp,
+            create: {
+                ...emp,
+                employeeId: `EMP${String(index + 1).padStart(4, "0")}`,
+            },
         });
         createdEmployees.push(employee);
     }
