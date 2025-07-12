@@ -4,6 +4,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ToastContainer } from "react-toastify";
 import { useState } from "react";
 import "react-toastify/dist/ReactToastify.css";
+import "../styles/globals.css";
 
 export default function App({
     Component,

@@ -265,8 +265,8 @@ export default function Departments() {
                             Department Management
                         </h1>
                         <p className="text-gray-600 text-lg">
-                            Manage your organization&apos;s departments and their
-                            structure
+                            Manage your organization&apos;s departments and
+                            their structure
                         </p>
                     </div>
 
