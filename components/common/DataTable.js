@@ -6,30 +6,30 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from "./ui/table";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+} from "../ui/table";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
-} from "./ui/card";
-import { 
-    Edit, 
-    Trash2, 
-    Plus, 
-    Search, 
-    ArrowUpDown, 
-    ArrowUp, 
+} from "../ui/card";
+import {
+    Edit,
+    Trash2,
+    Plus,
+    Search,
+    ArrowUpDown,
+    ArrowUp,
     ArrowDown,
     ChevronLeft,
     ChevronRight,
     MoreHorizontal,
     Filter,
     Download,
-    RefreshCw
+    RefreshCw,
 } from "lucide-react";
 
 export default function DataTable({
@@ -51,18 +51,24 @@ export default function DataTable({
     className = "",
 }) {
     const [searchTerm, setSearchTerm] = useState("");
-    const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
+    const [sortConfig, setSortConfig] = useState({
+        key: null,
+        direction: "asc",
+    });
     const [currentPage, setCurrentPage] = useState(1);
 
     // Filter data based on search term
     const filteredData = useMemo(() => {
         if (!searchTerm) return data;
-        
-        return data.filter(item =>
-            columns.some(column => {
+
+        return data.filter((item) =>
+            columns.some((column) => {
                 const value = item[column.key];
                 if (value === null || value === undefined) return false;
-                return value.toString().toLowerCase().includes(searchTerm.toLowerCase());
+                return value
+                    .toString()
+                    .toLowerCase()
+                    .includes(searchTerm.toLowerCase());
             })
         );
     }, [data, searchTerm, columns]);
@@ -70,11 +76,11 @@ export default function DataTable({
     // Sort data
     const sortedData = useMemo(() => {
         if (!sortConfig.key) return filteredData;
-        
+
         return [...filteredData].sort((a, b) => {
             const aValue = a[sortConfig.key];
             const bValue = b[sortConfig.key];
-            
+
             if (aValue < bValue) return sortConfig.direction === "asc" ? -1 : 1;
             if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
             return 0;
@@ -84,7 +90,7 @@ export default function DataTable({
     // Paginate data
     const paginatedData = useMemo(() => {
         if (!paginated) return sortedData;
-        
+
         const startIndex = (currentPage - 1) * pageSize;
         return sortedData.slice(startIndex, startIndex + pageSize);
     }, [sortedData, currentPage, pageSize, paginated]);
@@ -96,23 +102,26 @@ export default function DataTable({
 
     const handleSort = (key) => {
         if (!sortable) return;
-        
-        setSortConfig(prev => ({
+
+        setSortConfig((prev) => ({
             key,
-            direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc"
+            direction:
+                prev.key === key && prev.direction === "asc" ? "desc" : "asc",
         }));
     };
 
     const getSortIcon = (key) => {
         if (!sortable) return <ArrowUpDown className="h-4 w-4 opacity-50" />;
-        
+
         if (sortConfig.key !== key) {
             return <ArrowUpDown className="h-4 w-4 opacity-50" />;
         }
-        
-        return sortConfig.direction === "asc" 
-            ? <ArrowUp className="h-4 w-4 text-blue-600" />
-            : <ArrowDown className="h-4 w-4 text-blue-600" />;
+
+        return sortConfig.direction === "asc" ? (
+            <ArrowUp className="h-4 w-4 text-blue-600" />
+        ) : (
+            <ArrowDown className="h-4 w-4 text-blue-600" />
+        );
     };
 
     const handlePageChange = (page) => {
@@ -122,14 +131,14 @@ export default function DataTable({
     const getPaginationButtons = () => {
         const buttons = [];
         const maxButtons = 5;
-        
+
         let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
         let endPage = Math.min(totalPages, startPage + maxButtons - 1);
-        
+
         if (endPage - startPage + 1 < maxButtons) {
             startPage = Math.max(1, endPage - maxButtons + 1);
         }
-        
+
         for (let i = startPage; i <= endPage; i++) {
             buttons.push(
                 <Button
@@ -138,8 +147,8 @@ export default function DataTable({
                     size="sm"
                     onClick={() => handlePageChange(i)}
                     className={`min-w-[40px] transition-all duration-200 ${
-                        currentPage === i 
-                            ? "bg-blue-600 hover:bg-blue-700 text-white shadow-md" 
+                        currentPage === i
+                            ? "bg-blue-600 hover:bg-blue-700 text-white shadow-md"
                             : "hover:bg-gray-100"
                     }`}
                 >
@@ -147,7 +156,7 @@ export default function DataTable({
                 </Button>
             );
         }
-        
+
         return buttons;
     };
 
@@ -162,7 +171,10 @@ export default function DataTable({
                     <div className="space-y-4">
                         <div className="h-10 bg-gray-200 rounded"></div>
                         {[...Array(5)].map((_, i) => (
-                            <div key={i} className="h-12 bg-gray-100 rounded"></div>
+                            <div
+                                key={i}
+                                className="h-12 bg-gray-100 rounded"
+                            ></div>
                         ))}
                     </div>
                 </CardContent>
@@ -171,7 +183,9 @@ export default function DataTable({
     }
 
     return (
-        <Card className={`shadow-lg border-0 bg-white/80 backdrop-blur-sm ${className}`}>
+        <Card
+            className={`shadow-lg border-0 bg-white/80 backdrop-blur-sm ${className}`}
+        >
             <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="flex-1">
@@ -185,7 +199,7 @@ export default function DataTable({
                             </CardDescription>
                         )}
                     </div>
-                    
+
                     <div className="flex items-center gap-2">
                         {onRefresh && (
                             <Button
@@ -197,7 +211,7 @@ export default function DataTable({
                                 <RefreshCw className="h-4 w-4" />
                             </Button>
                         )}
-                        
+
                         {onAdd && (
                             <Button
                                 onClick={onAdd}
@@ -210,7 +224,7 @@ export default function DataTable({
                     </div>
                 </div>
             </CardHeader>
-            
+
             <CardContent className="p-6">
                 {/* Search and Filters */}
                 {searchable && (
@@ -224,7 +238,7 @@ export default function DataTable({
                                 className="pl-10 pr-4 py-2 border-2 border-gray-200 focus:border-blue-500 transition-colors duration-200 rounded-lg"
                             />
                         </div>
-                        
+
                         <div className="flex items-center gap-2 text-sm text-gray-600">
                             <Filter className="h-4 w-4" />
                             <span>
@@ -240,18 +254,24 @@ export default function DataTable({
                         <TableHeader>
                             <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 transition-colors duration-200">
                                 {columns.map((column, index) => (
-                                    <TableHead 
+                                    <TableHead
                                         key={index}
                                         className={`font-semibold text-gray-700 ${
-                                            sortable && column.sortable !== false 
-                                                ? "cursor-pointer hover:bg-gray-200 transition-colors duration-200" 
+                                            sortable &&
+                                            column.sortable !== false
+                                                ? "cursor-pointer hover:bg-gray-200 transition-colors duration-200"
                                                 : ""
                                         }`}
-                                        onClick={() => column.sortable !== false && handleSort(column.key)}
+                                        onClick={() =>
+                                            column.sortable !== false &&
+                                            handleSort(column.key)
+                                        }
                                     >
                                         <div className="flex items-center gap-2">
                                             {column.header}
-                                            {sortable && column.sortable !== false && getSortIcon(column.key)}
+                                            {sortable &&
+                                                column.sortable !== false &&
+                                                getSortIcon(column.key)}
                                         </div>
                                     </TableHead>
                                 ))}
@@ -265,12 +285,12 @@ export default function DataTable({
                         <TableBody>
                             {paginatedData.length > 0 ? (
                                 paginatedData.map((item, index) => (
-                                    <TableRow 
+                                    <TableRow
                                         key={index}
                                         className="hover:bg-blue-50/50 transition-colors duration-200 border-b border-gray-100"
                                     >
                                         {columns.map((column, colIndex) => (
-                                            <TableCell 
+                                            <TableCell
                                                 key={colIndex}
                                                 className="py-4 text-gray-700"
                                             >
@@ -286,7 +306,9 @@ export default function DataTable({
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
-                                                            onClick={() => onEdit(item)}
+                                                            onClick={() =>
+                                                                onEdit(item)
+                                                            }
                                                             className="hover:bg-blue-50 hover:border-blue-300 transition-all duration-200 transform hover:scale-105"
                                                         >
                                                             <Edit className="h-4 w-4" />
@@ -296,7 +318,9 @@ export default function DataTable({
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
-                                                            onClick={() => onDelete(item)}
+                                                            onClick={() =>
+                                                                onDelete(item)
+                                                            }
                                                             className="hover:bg-red-50 hover:border-red-300 hover:text-red-600 transition-all duration-200 transform hover:scale-105"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
@@ -310,7 +334,9 @@ export default function DataTable({
                             ) : (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={columns.length + (actions ? 1 : 0)}
+                                        colSpan={
+                                            columns.length + (actions ? 1 : 0)
+                                        }
                                         className="text-center py-12 text-gray-500"
                                     >
                                         <div className="flex flex-col items-center gap-4">
@@ -319,11 +345,14 @@ export default function DataTable({
                                             </div>
                                             <div>
                                                 <p className="text-lg font-medium text-gray-600">
-                                                    {searchTerm ? "No results found" : emptyMessage}
+                                                    {searchTerm
+                                                        ? "No results found"
+                                                        : emptyMessage}
                                                 </p>
                                                 {searchTerm && (
                                                     <p className="text-sm text-gray-500 mt-1">
-                                                        Try adjusting your search terms
+                                                        Try adjusting your
+                                                        search terms
                                                     </p>
                                                 )}
                                             </div>
@@ -339,26 +368,31 @@ export default function DataTable({
                 {paginated && totalPages > 1 && (
                     <div className="mt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
                         <div className="text-sm text-gray-600">
-                            Showing {startIndex} to {endIndex} of {sortedData.length} entries
+                            Showing {startIndex} to {endIndex} of{" "}
+                            {sortedData.length} entries
                         </div>
-                        
+
                         <div className="flex items-center gap-2">
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handlePageChange(currentPage - 1)}
+                                onClick={() =>
+                                    handlePageChange(currentPage - 1)
+                                }
                                 disabled={currentPage === 1}
                                 className="hover:bg-gray-100 transition-colors duration-200"
                             >
                                 <ChevronLeft className="h-4 w-4" />
                             </Button>
-                            
+
                             {getPaginationButtons()}
-                            
+
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handlePageChange(currentPage + 1)}
+                                onClick={() =>
+                                    handlePageChange(currentPage + 1)
+                                }
                                 disabled={currentPage === totalPages}
                                 className="hover:bg-gray-100 transition-colors duration-200"
                             >

@@ -1,4 +1,5 @@
 import React from "react";
+import { FormProvider } from "react-hook-form";
 import {
     Dialog,
     DialogContent,
@@ -88,6 +89,7 @@ export function FormDialog({
     isEdit = false,
     size = "default",
     className = "",
+    formMethods,
 }) {
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -143,13 +145,25 @@ export function FormDialog({
                 </>
             }
         >
-            <form
-                id="form-dialog"
-                onSubmit={handleSubmit}
-                className="space-y-6"
-            >
-                {children}
-            </form>
+            {formMethods ? (
+                <FormProvider {...formMethods}>
+                    <form
+                        id="form-dialog"
+                        onSubmit={handleSubmit}
+                        className="space-y-6"
+                    >
+                        {children}
+                    </form>
+                </FormProvider>
+            ) : (
+                <form
+                    id="form-dialog"
+                    onSubmit={handleSubmit}
+                    className="space-y-6"
+                >
+                    {children}
+                </form>
+            )}
         </EnhancedDialog>
     );
 }

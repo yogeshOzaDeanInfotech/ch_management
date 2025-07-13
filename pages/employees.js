@@ -4,11 +4,21 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "react-toastify";
-import ProtectedPage from "../components/ProtectedPage";
-import DataTable from "../components/DataTable";
-import { FormDialog, ConfirmDialog } from "../components/ui/enhanced-dialog";
-import { FormField, FormSection } from "../components/ui/form-field";
-import { FileUpload } from "../components/ui/file-upload";
+import Layout from "../components/layout/Layout";
+import DataTable from "../components/common/DataTable";
+import { FormDialog, ConfirmDialog } from "../components/forms/enhanced-dialog";
+import { FormField, FormSection } from "../components/forms/form-field";
+import { FileUploadButton } from "../components/forms/file-upload";
+import { AvatarUpload } from "../components/forms/avatar-upload";
+import { DocumentUpload } from "../components/forms/document-upload";
+import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
+import { Badge } from "../components/ui/badge";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "../components/ui/tooltip";
 import {
     User,
     Mail,
@@ -22,9 +32,10 @@ import {
     Users,
     Trash2,
     RefreshCw,
-    Badge,
+    Badge as BadgeIcon,
     UserCheck,
     Upload,
+    AlertCircle,
 } from "lucide-react";
 import { formatDate } from "../lib/utils";
 
@@ -207,6 +218,10 @@ export default function Employees() {
         },
     });
 
+    const formMethods = useForm({
+        resolver: zodResolver(employeeSchema),
+    });
+
     const {
         register,
         handleSubmit,
@@ -215,9 +230,7 @@ export default function Employees() {
         watch,
         control,
         formState: { errors },
-    } = useForm({
-        resolver: zodResolver(employeeSchema),
-    });
+    } = formMethods;
 
     const watchedDepartmentId = watch("departmentId");
     const watchedName = watch("name");
@@ -362,9 +375,23 @@ export default function Employees() {
             key: "name",
             render: (employee) => (
                 <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center">
-                        <User className="h-6 w-6 text-white" />
-                    </div>
+                    <Avatar className="w-12 h-12 border-2 border-gray-200">
+                        {employee.avatarUrl ? (
+                            <AvatarImage
+                                src={employee.avatarUrl}
+                                alt={employee.name}
+                                className="object-cover"
+                            />
+                        ) : (
+                            <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-600 text-white font-semibold">
+                                {employee.name
+                                    ?.split(" ")
+                                    .map((n) => n[0])
+                                    .join("")
+                                    .toUpperCase() || "U"}
+                            </AvatarFallback>
+                        )}
+                    </Avatar>
                     <div>
                         <div className="font-semibold text-gray-900">
                             {employee.name}
@@ -478,383 +505,362 @@ export default function Employees() {
             label: dept.name,
         })) || [];
 
-    return (
-        <ProtectedPage>
-            <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
-                <div className="container mx-auto px-4 py-8">
-                    <div className="mb-8">
-                        <h1 className="text-4xl font-bold text-gray-800 mb-2">
-                            Employee Management
-                        </h1>
-                        <p className="text-gray-600 text-lg">
-                            Manage your organization&apos;s workforce and
-                            employee information
-                        </p>
+    if (isLoading) {
+        return (
+            <Layout>
+                <div className="container mx-auto py-8 space-y-8">
+                    <div className="space-y-2">
+                        <div className="h-8 w-48 bg-muted animate-pulse rounded-md" />
+                        <div className="h-4 w-96 bg-muted animate-pulse rounded-md" />
                     </div>
-
-                    <DataTable
-                        title="Employees"
-                        description="Comprehensive employee directory and management"
-                        data={employees || []}
-                        columns={columns}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onAdd={handleAdd}
-                        onRefresh={handleRefresh}
-                        loading={isLoading}
-                        searchable={true}
-                        sortable={true}
-                        paginated={true}
-                        pageSize={10}
-                        emptyMessage="No employees found. Add your first employee to get started!"
-                        className="shadow-xl"
-                    />
-
-                    <FormDialog
-                        open={isDialogOpen}
-                        onOpenChange={setIsDialogOpen}
-                        title={
-                            editingEmployee
-                                ? "Edit Employee"
-                                : "Add New Employee"
-                        }
-                        description={
-                            editingEmployee
-                                ? "Update the employee information below"
-                                : "Add a new employee to your organization"
-                        }
-                        onSubmit={handleSubmit(onSubmit)}
-                        onCancel={() => {
-                            setIsDialogOpen(false);
-                            setEditingEmployee(null);
-                            reset();
-                        }}
-                        submitLabel={
-                            editingEmployee
-                                ? "Update Employee"
-                                : "Create Employee"
-                        }
-                        isLoading={
-                            createMutation.isLoading || updateMutation.isLoading
-                        }
-                        isEdit={!!editingEmployee}
-                        size="lg"
-                    >
-                        <div className="grid gap-6">
-                            <FormSection
-                                title="Personal Information"
-                                description="Basic personal details of the employee"
-                            >
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <FormField
-                                        label="Full Name"
-                                        name="name"
-                                        type="text"
-                                        placeholder="Enter full name"
-                                        register={register}
-                                        error={errors.name}
-                                        icon={User}
-                                        required
-                                    />
-                                    <FormField
-                                        label="Email Address"
-                                        name="email"
-                                        type="email"
-                                        placeholder="Enter email address"
-                                        register={register}
-                                        error={errors.email}
-                                        icon={Mail}
-                                    />
-                                    <FormField
-                                        label="Mobile Number"
-                                        name="mobile"
-                                        type="tel"
-                                        placeholder="Enter mobile number"
-                                        register={register}
-                                        error={errors.mobile}
-                                        icon={Phone}
-                                    />
-                                    <FormField
-                                        label="Alternative Contact"
-                                        name="contact"
-                                        type="tel"
-                                        placeholder="Enter alternative contact"
-                                        register={register}
-                                        error={errors.contact}
-                                        icon={Phone}
-                                    />
-                                    <FormField
-                                        label="Date of Birth"
-                                        name="dob"
-                                        type="date"
-                                        register={register}
-                                        error={errors.dob}
-                                        icon={Calendar}
-                                    />
-                                    <FormField
-                                        label="Guardian Name"
-                                        name="guardianName"
-                                        type="text"
-                                        placeholder="Enter guardian name"
-                                        register={register}
-                                        error={errors.guardianName}
-                                        icon={User}
-                                    />
-                                </div>
-                            </FormSection>
-
-                            <FormSection
-                                title="Contact Information"
-                                description="Address and postal details"
-                            >
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="sm:col-span-2">
-                                        <FormField
-                                            label="Address"
-                                            name="address"
-                                            type="textarea"
-                                            placeholder="Enter complete address"
-                                            register={register}
-                                            error={errors.address}
-                                            icon={MapPin}
-                                        />
-                                    </div>
-                                    <FormField
-                                        label="Postal Code"
-                                        name="postalCode"
-                                        type="text"
-                                        placeholder="Enter postal code"
-                                        register={register}
-                                        error={errors.postalCode}
-                                        icon={MapPin}
-                                    />
-                                    <FormField
-                                        label="References"
-                                        name="references"
-                                        type="text"
-                                        placeholder="Enter references"
-                                        register={register}
-                                        error={errors.references}
-                                        icon={Users}
-                                    />
-                                </div>
-                            </FormSection>
-
-                            <FormSection
-                                title="Professional Information"
-                                description="Work-related details and department assignment"
-                            >
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <FormField
-                                        label="Department"
-                                        name="departmentId"
-                                        type="select"
-                                        placeholder="Select Department"
-                                        control={control} // 🆕 use control
-                                        error={errors.departmentId}
-                                        icon={Building2}
-                                        options={departmentOptions}
-                                        required
-                                    />
-
-                                    <FormField
-                                        label="Position/Post"
-                                        name="post"
-                                        type="text"
-                                        placeholder="Enter job position"
-                                        register={register}
-                                        error={errors.post}
-                                        icon={Briefcase}
-                                    />
-                                    <FormField
-                                        label="Date of Joining"
-                                        name="doj"
-                                        type="date"
-                                        register={register}
-                                        error={errors.doj}
-                                        icon={Calendar}
-                                    />
-                                    <FormField
-                                        label="Qualification"
-                                        name="qualification"
-                                        type="text"
-                                        placeholder="Enter educational qualification"
-                                        register={register}
-                                        error={errors.qualification}
-                                        icon={GraduationCap}
-                                    />
-                                    <div className="sm:col-span-2">
-                                        <FormField
-                                            label="Skills"
-                                            name="skills"
-                                            type="textarea"
-                                            placeholder="Enter skills and expertise"
-                                            register={register}
-                                            error={errors.skills}
-                                            icon={Badge}
-                                        />
-                                    </div>
-                                </div>
-                            </FormSection>
-
-                            <FormSection
-                                title="Documents & ID Proofs"
-                                description="Upload required documents and identification"
-                            >
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <FormField
-                                        label="Aadhaar Number"
-                                        name="aadhar"
-                                        type="text"
-                                        placeholder="Enter Aadhaar number"
-                                        register={register}
-                                        error={errors.aadhar}
-                                        icon={CreditCard}
-                                    />
-                                    <FormField
-                                        label="PAN Number"
-                                        name="pan"
-                                        type="text"
-                                        placeholder="Enter PAN number"
-                                        register={register}
-                                        error={errors.pan}
-                                        icon={CreditCard}
-                                    />
-                                    <div className="space-y-2">
-                                        <FileUpload
-                                            label="Profile Picture"
-                                            accept="image/*"
-                                            onChange={(file) =>
-                                                handleFileUpload(
-                                                    file,
-                                                    "avatarUrl"
-                                                )
-                                            }
-                                            icon={Upload}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <FileUpload
-                                            label="Aadhaar Card"
-                                            accept=".pdf,.jpg,.jpeg,.png"
-                                            onChange={(file) =>
-                                                handleFileUpload(
-                                                    file,
-                                                    "aadharFileUrl"
-                                                )
-                                            }
-                                            icon={Upload}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <FileUpload
-                                            label="PAN Card"
-                                            accept=".pdf,.jpg,.jpeg,.png"
-                                            onChange={(file) =>
-                                                handleFileUpload(
-                                                    file,
-                                                    "panFileUrl"
-                                                )
-                                            }
-                                            icon={Upload}
-                                        />
-                                    </div>
-                                    <div className="sm:col-span-2">
-                                        <FormField
-                                            label="Other Documents"
-                                            icon={Upload}
-                                        >
-                                            <div className="space-y-2">
-                                                <FileUpload
-                                                    label="Upload Additional Document"
-                                                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                                                    onChange={
-                                                        handleOtherFileUpload
-                                                    }
-                                                />
-                                                {otherFiles.map(
-                                                    (file, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm"
-                                                        >
-                                                            <input
-                                                                type="text"
-                                                                placeholder="Document description"
-                                                                className="w-full rounded-md border-gray-300 focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-                                                                value={
-                                                                    file.description
-                                                                }
-                                                                onChange={(
-                                                                    e
-                                                                ) => {
-                                                                    const newFiles =
-                                                                        [
-                                                                            ...otherFiles,
-                                                                        ];
-                                                                    newFiles[
-                                                                        index
-                                                                    ].description =
-                                                                        e.target.value;
-                                                                    setOtherFiles(
-                                                                        newFiles
-                                                                    );
-                                                                }}
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                className="text-red-500 hover:text-red-700 transition-colors"
-                                                                onClick={() => {
-                                                                    setOtherFiles(
-                                                                        (
-                                                                            files
-                                                                        ) =>
-                                                                            files.filter(
-                                                                                (
-                                                                                    _,
-                                                                                    i
-                                                                                ) =>
-                                                                                    i !==
-                                                                                    index
-                                                                            )
-                                                                    );
-                                                                }}
-                                                            >
-                                                                <Trash2 className="w-4 h-4" />
-                                                            </button>
-                                                        </div>
-                                                    )
-                                                )}
-                                            </div>
-                                        </FormField>
-                                    </div>
-                                </div>
-                            </FormSection>
-                        </div>
-                    </FormDialog>
-
-                    <ConfirmDialog
-                        open={deleteDialogOpen}
-                        onOpenChange={setDeleteDialogOpen}
-                        title="Delete Employee"
-                        description={
-                            employeeToDelete
-                                ? `Are you sure you want to delete "${employeeToDelete.name}"? This action cannot be undone and will remove all associated data including cheque assignments.`
-                                : "Are you sure you want to delete this employee?"
-                        }
-                        onConfirm={confirmDelete}
-                        onCancel={() => {
-                            setDeleteDialogOpen(false);
-                            setEmployeeToDelete(null);
-                        }}
-                        confirmLabel="Delete Employee"
-                        cancelLabel="Cancel"
-                        isLoading={deleteMutation.isLoading}
-                        variant="destructive"
-                        icon={Trash2}
-                    />
+                    <div className="space-y-4">
+                        <div className="h-10 w-full bg-muted animate-pulse rounded-md" />
+                        {[1, 2, 3].map((i) => (
+                            <div
+                                key={i}
+                                className="h-16 w-full bg-muted animate-pulse rounded-md"
+                            />
+                        ))}
+                    </div>
                 </div>
+            </Layout>
+        );
+    }
+
+    return (
+        <Layout>
+            <div className="container mx-auto py-8 space-y-8">
+                <div className="space-y-2">
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        Employee Management
+                    </h1>
+                    <p className="text-lg text-muted-foreground">
+                        Manage your organization&apos;s workforce and employee
+                        information
+                    </p>
+                </div>
+
+                <DataTable
+                    title="Employees"
+                    description="Comprehensive employee directory and management"
+                    data={employees || []}
+                    columns={columns}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                    onAdd={handleAdd}
+                    onRefresh={handleRefresh}
+                    loading={isLoading}
+                    searchable={true}
+                    sortable={true}
+                    paginated={true}
+                    pageSize={10}
+                    emptyMessage="No employees found. Add your first employee to get started!"
+                />
+
+                <FormDialog
+                    open={isDialogOpen}
+                    onOpenChange={setIsDialogOpen}
+                    title={
+                        editingEmployee ? "Edit Employee" : "Add New Employee"
+                    }
+                    description={
+                        editingEmployee
+                            ? "Update employee information in your organization."
+                            : "Add a new employee to your organization."
+                    }
+                    onSubmit={handleSubmit(onSubmit)}
+                    isLoading={
+                        createMutation.isLoading || updateMutation.isLoading
+                    }
+                    isEdit={!!editingEmployee}
+                    size="lg"
+                    formMethods={formMethods}
+                >
+                    <FormSection
+                        title="Personal Information"
+                        description="Basic personal details"
+                    >
+                        <div className="space-y-4">
+                            <AvatarUpload
+                                value={watch("avatarUrl")}
+                                onChange={(url) => setValue("avatarUrl", url)}
+                                label="Profile Picture"
+                                description="Upload employee's profile picture"
+                                loading={uploading}
+                            />
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField
+                                    label="Full Name"
+                                    name="name"
+                                    description="Employee's full name"
+                                    register={register}
+                                    control={control}
+                                    error={errors.name}
+                                />
+
+                                <FormField
+                                    label="Email Address"
+                                    name="email"
+                                    description="Work email address"
+                                    register={register}
+                                    control={control}
+                                    error={errors.email}
+                                />
+
+                                <FormField
+                                    label="Mobile Number"
+                                    name="mobile"
+                                    description="Contact number"
+                                    register={register}
+                                    control={control}
+                                    error={errors.mobile}
+                                />
+
+                                <FormField
+                                    label="Date of Birth"
+                                    name="dob"
+                                    description="Date of birth"
+                                    type="date"
+                                    register={register}
+                                    control={control}
+                                    error={errors.dob}
+                                />
+
+                                <FormField
+                                    label="Alternative Contact"
+                                    name="contact"
+                                    description="Alternative contact number"
+                                    register={register}
+                                    control={control}
+                                    error={errors.contact}
+                                />
+
+                                <FormField
+                                    label="Guardian Name"
+                                    name="guardianName"
+                                    description="Name of guardian"
+                                    register={register}
+                                    control={control}
+                                    error={errors.guardianName}
+                                />
+                            </div>
+                        </div>
+                    </FormSection>
+
+                    <FormSection
+                        title="Contact Information"
+                        description="Address and postal details"
+                    >
+                        <div className="grid gap-4">
+                            <FormField
+                                label="Address"
+                                name="address"
+                                description="Complete residential address"
+                                type="textarea"
+                                register={register}
+                                control={control}
+                                error={errors.address}
+                            />
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField
+                                    label="Postal Code"
+                                    name="postalCode"
+                                    description="ZIP or postal code"
+                                    register={register}
+                                    control={control}
+                                    error={errors.postalCode}
+                                />
+
+                                <FormField
+                                    label="References"
+                                    name="references"
+                                    description="Reference contacts"
+                                    register={register}
+                                    control={control}
+                                    error={errors.references}
+                                />
+                            </div>
+                        </div>
+                    </FormSection>
+
+                    <FormSection
+                        title="Employment Details"
+                        description="Job and professional information"
+                    >
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField
+                                label="Department"
+                                name="departmentId"
+                                description="Select department"
+                                type="select"
+                                register={register}
+                                control={control}
+                                error={errors.departmentId}
+                                options={departmentOptions}
+                            />
+
+                            <FormField
+                                label="Position"
+                                name="post"
+                                description="Current job position"
+                                register={register}
+                                control={control}
+                                error={errors.post}
+                            />
+
+                            <FormField
+                                label="Date of Joining"
+                                name="doj"
+                                description="When the employee started"
+                                type="date"
+                                register={register}
+                                control={control}
+                                error={errors.doj}
+                            />
+
+                            <FormField
+                                label="Qualification"
+                                name="qualification"
+                                description="Highest educational qualification"
+                                register={register}
+                                control={control}
+                                error={errors.qualification}
+                            />
+
+                            <div className="md:col-span-2">
+                                <FormField
+                                    label="Skills"
+                                    name="skills"
+                                    description="Skills and expertise"
+                                    type="textarea"
+                                    register={register}
+                                    control={control}
+                                    error={errors.skills}
+                                />
+                            </div>
+                        </div>
+                    </FormSection>
+
+                    <FormSection
+                        title="Documents"
+                        description="ID proofs and documents"
+                    >
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField
+                                    label="Aadhaar Number"
+                                    name="aadhar"
+                                    description="Enter Aadhaar card number"
+                                    register={register}
+                                    control={control}
+                                    error={errors.aadhar}
+                                />
+
+                                <FormField
+                                    label="PAN Number"
+                                    name="pan"
+                                    description="Enter PAN card number"
+                                    register={register}
+                                    control={control}
+                                    error={errors.pan}
+                                />
+                            </div>
+
+                            <div className="space-y-4">
+                                <DocumentUpload
+                                    value={watch("aadharFileUrl")}
+                                    onChange={(url) =>
+                                        setValue("aadharFileUrl", url)
+                                    }
+                                    label="Aadhaar Card Document"
+                                    description="Upload Aadhaar card (PDF, JPG, PNG)"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    maxSize={5}
+                                    loading={uploading}
+                                />
+
+                                <DocumentUpload
+                                    value={watch("panFileUrl")}
+                                    onChange={(url) =>
+                                        setValue("panFileUrl", url)
+                                    }
+                                    label="PAN Card Document"
+                                    description="Upload PAN card (PDF, JPG, PNG)"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    maxSize={5}
+                                    loading={uploading}
+                                />
+
+                                <div className="space-y-2">
+                                    <FileUploadButton
+                                        onChange={handleOtherFileUpload}
+                                        label="Other Documents"
+                                        description="Upload additional documents"
+                                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                                        maxSize={5}
+                                        loading={uploading}
+                                    />
+
+                                    {otherFiles.map((file, index) => (
+                                        <div
+                                            key={index}
+                                            className="flex items-center gap-2 p-2 rounded-md border bg-white"
+                                        >
+                                            <input
+                                                type="text"
+                                                placeholder="Document description"
+                                                className="flex-1 bg-transparent border-none focus:outline-none text-sm"
+                                                value={file.description}
+                                                onChange={(e) => {
+                                                    const newFiles = [
+                                                        ...otherFiles,
+                                                    ];
+                                                    newFiles[
+                                                        index
+                                                    ].description =
+                                                        e.target.value;
+                                                    setOtherFiles(newFiles);
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="text-destructive hover:text-destructive/80"
+                                                onClick={() => {
+                                                    setOtherFiles((files) =>
+                                                        files.filter(
+                                                            (_, i) =>
+                                                                i !== index
+                                                        )
+                                                    );
+                                                }}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </FormSection>
+                </FormDialog>
+
+                <ConfirmDialog
+                    open={deleteDialogOpen}
+                    onOpenChange={setDeleteDialogOpen}
+                    title="Delete Employee"
+                    description={
+                        employeeToDelete
+                            ? `Are you sure you want to delete "${employeeToDelete.name}"? This action cannot be undone.`
+                            : "Are you sure you want to delete this employee?"
+                    }
+                    onConfirm={confirmDelete}
+                    loading={deleteMutation.isLoading}
+                    actionLabel="Delete Employee"
+                    actionVariant="destructive"
+                />
             </div>
-        </ProtectedPage>
+        </Layout>
     );
 }

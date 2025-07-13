@@ -4,10 +4,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "react-toastify";
-import ProtectedPage from "../components/ProtectedPage";
-import DataTable from "../components/DataTable";
-import { FormDialog, ConfirmDialog } from "../components/ui/enhanced-dialog";
-import { FormField, FormSection } from "../components/ui/form-field";
+import ProtectedPage from "../components/layout/ProtectedPage";
+import DataTable from "../components/common/DataTable";
+import { FormDialog, ConfirmDialog } from "../components/forms/enhanced-dialog";
+import { FormField, FormSection } from "../components/forms/form-field";
 import { Building2, Users, Calendar, Trash2, RefreshCw } from "lucide-react";
 
 const departmentSchema = z.object({

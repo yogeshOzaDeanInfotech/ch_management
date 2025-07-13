@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import ProtectedPage from "../components/ProtectedPage";
+import ProtectedPage from "../components/layout/ProtectedPage";
 import {
     Card,
     CardContent,
@@ -15,7 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "../components/ui/select";
-import { PieChart, BarChart } from "../components/Chart";
+import { PieChart, BarChart } from "../components/common/Chart";
 import { formatCurrency, formatDate } from "../lib/utils";
 import {
     Table,
@@ -31,7 +31,8 @@ import { Receipt, Users, Building2, TrendingUp } from "lucide-react";
 const fetchDashboardStats = async (period, departmentId) => {
     const params = new URLSearchParams();
     if (period && period !== "all") params.append("period", period);
-    if (departmentId && departmentId !== "all") params.append("departmentId", departmentId);
+    if (departmentId && departmentId !== "all")
+        params.append("departmentId", departmentId);
 
     const response = await fetch(`/api/dashboard/stats?${params}`);
     if (!response.ok) throw new Error("Failed to fetch dashboard stats");

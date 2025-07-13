@@ -1,5 +1,5 @@
 import React from "react";
-import { Button } from "./button";
+import { Button } from "../ui/button";
 
 export function FileUpload({
     label,
@@ -42,3 +42,6 @@ export function FileUpload({
         </div>
     );
 }
+
+// Alias for backward compatibility
+export { FileUpload as FileUploadButton };

@@ -4,10 +4,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "react-toastify";
-import ProtectedPage from "../components/ProtectedPage";
-import DataTable from "../components/DataTable";
-import { FormDialog, ConfirmDialog } from "../components/ui/enhanced-dialog";
-import { FormField, FormSection } from "../components/ui/form-field";
+import ProtectedPage from "../components/layout/ProtectedPage";
+import DataTable from "../components/common/DataTable";
+import { FormDialog, ConfirmDialog } from "../components/forms/enhanced-dialog";
+import { FormField, FormSection } from "../components/forms/form-field";
 import { Badge } from "../components/ui/badge";
 import {
     Receipt,
@@ -202,6 +202,7 @@ export default function Cheques() {
         reset,
         setValue,
         watch,
+        control,
         formState: { errors },
     } = useForm({
         resolver: zodResolver(chequeSchema),
@@ -386,17 +387,49 @@ export default function Cheques() {
     ];
 
     const statusOptions = [
-        { value: "HOLD", label: "On Hold" },
-        { value: "PASS", label: "Passed" },
-        { value: "REVERT", label: "Reverted" },
-        { value: "CANCELLED", label: "Cancelled" },
+        {
+            value: "HOLD",
+            label: "On Hold",
+            icon: Clock,
+            description: "Cheque is pending processing",
+        },
+        {
+            value: "PASS",
+            label: "Passed",
+            icon: CheckCircle,
+            description: "Cheque has been processed successfully",
+        },
+        {
+            value: "REVERT",
+            label: "Reverted",
+            icon: RotateCcw,
+            description: "Cheque has been reverted",
+        },
+        {
+            value: "CANCELLED",
+            label: "Cancelled",
+            icon: XCircle,
+            description: "Cheque has been cancelled",
+        },
     ];
 
     const employeeOptions =
         employees?.map((emp) => ({
             value: emp.id,
-            label: `${emp.name} - ${emp.department?.name || "No Department"}`,
+            label: emp.name,
+            description: emp.department?.name || "No Department",
+            icon: User,
         })) || [];
+
+    // Group employees by department
+    const employeesByDepartment = employees?.reduce((acc, emp) => {
+        const deptName = emp.department?.name || "No Department";
+        if (!acc[deptName]) {
+            acc[deptName] = [];
+        }
+        acc[deptName].push(emp);
+        return acc;
+    }, {});
 
     if (isLoading) {
         return (
@@ -544,14 +577,12 @@ export default function Cheques() {
                                     name="status"
                                     type="select"
                                     placeholder="Select status"
+                                    control={control}
                                     options={statusOptions}
-                                    value={watchedStatus}
-                                    onChange={(value) =>
-                                        setValue("status", value)
-                                    }
                                     error={errors.status}
                                     required={true}
                                     icon={CheckCircle}
+                                    className="w-full"
                                 />
                                 <div className="md:col-span-2">
                                     <FormField
@@ -559,18 +590,13 @@ export default function Cheques() {
                                         name="allocatedEmployeeId"
                                         type="select"
                                         placeholder="Select employee"
+                                        control={control}
                                         options={employeeOptions}
-                                        value={watchedEmployeeId}
-                                        onChange={(value) =>
-                                            setValue(
-                                                "allocatedEmployeeId",
-                                                value
-                                            )
-                                        }
                                         error={errors.allocatedEmployeeId}
                                         required={true}
                                         icon={User}
                                         description="Choose the employee responsible for this cheque"
+                                        className="min-w-full"
                                     />
                                 </div>
                             </div>
