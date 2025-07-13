@@ -296,38 +296,48 @@ export default function Employees() {
         setValue("avatarUrl", employee.avatarUrl || "");
         setValue("aadharFileUrl", employee.aadharFileUrl || "");
         setValue("panFileUrl", employee.panFileUrl || "");
-        
+
         // Handle both old and new formats of otherFiles
         const otherFilesData = employee.otherFiles || [];
         const formattedOtherFiles = otherFilesData.map((file, index) => {
-            if (typeof file === 'string') {
+            if (typeof file === "string") {
                 // Old format - just URL string
                 return {
                     id: `legacy-${index}`,
                     url: file,
-                    fileName: file.split('/').pop() || `Document ${index + 1}`,
-                    fileType: file.split('.').pop()?.toLowerCase() || 'unknown',
-                    fileExtension: file.split('.').pop()?.toLowerCase() || 'unknown',
+                    fileName: file.split("/").pop() || `Document ${index + 1}`,
+                    fileType: file.split(".").pop()?.toLowerCase() || "unknown",
+                    fileExtension:
+                        file.split(".").pop()?.toLowerCase() || "unknown",
                     description: `Document ${index + 1}`,
-                    uploadedAt: new Date().toISOString()
+                    uploadedAt: new Date().toISOString(),
                 };
             } else if (file.url && !file.id) {
                 // Partial new format - has url and description but no id
                 return {
                     id: `migrated-${index}`,
                     url: file.url,
-                    fileName: file.url.split('/').pop() || file.fileName || `Document ${index + 1}`,
-                    fileType: file.fileType || file.url.split('.').pop()?.toLowerCase() || 'unknown',
-                    fileExtension: file.fileExtension || file.url.split('.').pop()?.toLowerCase() || 'unknown',
+                    fileName:
+                        file.url.split("/").pop() ||
+                        file.fileName ||
+                        `Document ${index + 1}`,
+                    fileType:
+                        file.fileType ||
+                        file.url.split(".").pop()?.toLowerCase() ||
+                        "unknown",
+                    fileExtension:
+                        file.fileExtension ||
+                        file.url.split(".").pop()?.toLowerCase() ||
+                        "unknown",
                     description: file.description || `Document ${index + 1}`,
-                    uploadedAt: file.uploadedAt || new Date().toISOString()
+                    uploadedAt: file.uploadedAt || new Date().toISOString(),
                 };
             } else {
                 // New format - complete object
                 return file;
             }
         });
-        
+
         setOtherFiles(formattedOtherFiles);
         setIsDialogOpen(true);
     };
@@ -810,42 +820,62 @@ export default function Employees() {
                                 />
 
                                 {/* Legacy file display - keeping for backward compatibility */}
-                                {otherFiles.filter(file => typeof file === 'string' || !file.id).map((file, index) => (
-                                    <div
-                                        key={index}
-                                        className="flex items-center gap-2 p-2 rounded-md border bg-white"
-                                    >
-                                        <input
-                                            type="text"
-                                            placeholder="Document description"
-                                            className="flex-1 bg-transparent border-none focus:outline-none text-sm"
-                                            value={file.description || ""}
-                                            onChange={(e) => {
-                                                const newFiles = [...otherFiles];
-                                                if (typeof newFiles[index] === 'string') {
-                                                    newFiles[index] = {
-                                                        url: newFiles[index],
-                                                        description: e.target.value
-                                                    };
-                                                } else {
-                                                    newFiles[index].description = e.target.value;
-                                                }
-                                                setOtherFiles(newFiles);
-                                            }}
-                                        />
-                                        <button
-                                            type="button"
-                                            className="text-destructive hover:text-destructive/80"
-                                            onClick={() => {
-                                                setOtherFiles((files) =>
-                                                    files.filter((_, i) => i !== index)
-                                                );
-                                            }}
+                                {otherFiles
+                                    .filter(
+                                        (file) =>
+                                            typeof file === "string" || !file.id
+                                    )
+                                    .map((file, index) => (
+                                        <div
+                                            key={index}
+                                            className="flex items-center gap-2 p-2 rounded-md border bg-white"
                                         >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                ))}
+                                            <input
+                                                type="text"
+                                                placeholder="Document description"
+                                                className="flex-1 bg-transparent border-none focus:outline-none text-sm"
+                                                value={file.description || ""}
+                                                onChange={(e) => {
+                                                    const newFiles = [
+                                                        ...otherFiles,
+                                                    ];
+                                                    if (
+                                                        typeof newFiles[
+                                                            index
+                                                        ] === "string"
+                                                    ) {
+                                                        newFiles[index] = {
+                                                            url: newFiles[
+                                                                index
+                                                            ],
+                                                            description:
+                                                                e.target.value,
+                                                        };
+                                                    } else {
+                                                        newFiles[
+                                                            index
+                                                        ].description =
+                                                            e.target.value;
+                                                    }
+                                                    setOtherFiles(newFiles);
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="text-destructive hover:text-destructive/80"
+                                                onClick={() => {
+                                                    setOtherFiles((files) =>
+                                                        files.filter(
+                                                            (_, i) =>
+                                                                i !== index
+                                                        )
+                                                    );
+                                                }}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    ))}
                             </div>
                         </div>
                     </FormSection>

@@ -249,6 +249,39 @@ Make sure to set proper environment variables:
 -   `DATABASE_URL`: Production database connection
 -   `NEXTAUTH_URL`: Production domain
 -   `NEXTAUTH_SECRET`: Strong secret key
+-   `BLOB_READ_WRITE_TOKEN`: Vercel Blob storage token (for file uploads)
+
+### File Upload Configuration (Vercel Deployment)
+
+This application uses Vercel Blob for file storage in production. To set it up:
+
+1. **Create a Blob Store on Vercel**:
+
+    - Go to [Vercel Dashboard](https://vercel.com/dashboard)
+    - Navigate to your project
+    - Go to Storage → Blob
+    - Create a new Blob store
+
+2. **Get the Token**:
+
+    - Copy the `BLOB_READ_WRITE_TOKEN` from the Blob store settings
+    - Add it to your Vercel environment variables
+
+3. **Environment Variables on Vercel**:
+    ```
+    BLOB_READ_WRITE_TOKEN=vercel_blob_xxxxxxxxxxxxxxxxxxxxx
+    ```
+
+**Note**: The application automatically falls back to local file storage during development if the Blob token is not configured.
+
+### File Upload Features
+
+-   **Avatar Upload**: Employee profile pictures
+-   **Document Upload**: Aadhaar and PAN card documents with preview
+-   **Other Documents**: Additional files with descriptions and previews
+-   **Supported Formats**: JPG, PNG, PDF, DOC, DOCX (up to 10MB)
+-   **Image Previews**: Automatic thumbnail generation for images
+-   **File Management**: View, replace, and remove uploaded files
 
 ### Database Migration
 
@@ -290,6 +323,15 @@ npm run db:push
 ### Dashboard Endpoints
 
 -   `GET /api/dashboard/stats`: Get dashboard statistics
+
+### File Upload Endpoints
+
+-   `POST /api/upload`: Upload files (multipart/form-data)
+    -   Supports multiple files
+    -   Returns array of URLs
+    -   Automatically uses Vercel Blob in production, local storage in development
+    -   Max file size: 10MB per file
+    -   Supported formats: Images (JPG, PNG), Documents (PDF, DOC, DOCX)
 
 ## 🛠️ Development
 

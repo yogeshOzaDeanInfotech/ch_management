@@ -38,7 +38,14 @@ export function OtherDocumentUpload({
         setLoading(true);
 
         try {
-            console.log('Uploading other document:', file.name, 'Type:', file.type, 'Size:', file.size);
+            console.log(
+                "Uploading other document:",
+                file.name,
+                "Type:",
+                file.type,
+                "Size:",
+                file.size
+            );
 
             // Upload file
             const formData = new FormData();
@@ -50,17 +57,19 @@ export function OtherDocumentUpload({
             });
 
             if (!response.ok) {
-                throw new Error(`Upload failed with status: ${response.status}`);
+                throw new Error(
+                    `Upload failed with status: ${response.status}`
+                );
             }
 
             const data = await response.json();
-            console.log('Upload response:', data);
-            
+            console.log("Upload response:", data);
+
             const uploadedUrl = data.urls?.[0] || data.url;
-            console.log('Uploaded URL:', uploadedUrl);
-            
+            console.log("Uploaded URL:", uploadedUrl);
+
             if (!uploadedUrl) {
-                throw new Error('No URL returned from upload');
+                throw new Error("No URL returned from upload");
             }
 
             // Create new document object
@@ -70,14 +79,15 @@ export function OtherDocumentUpload({
                 fileName: file.name,
                 fileType: file.type,
                 fileExtension: file.name.split(".").pop()?.toLowerCase(),
-                description: customDescription || file.name.replace(/\.[^/.]+$/, ""), // Remove extension from default description
-                uploadedAt: new Date().toISOString()
+                description:
+                    customDescription || file.name.replace(/\.[^/.]+$/, ""), // Remove extension from default description
+                uploadedAt: new Date().toISOString(),
             };
 
             // Add to the documents array
             const updatedDocuments = [...(value || []), newDocument];
             onChange(updatedDocuments);
-            
+
             toast.success("Document uploaded successfully");
         } catch (error) {
             console.error("Upload error:", error);
@@ -107,7 +117,7 @@ export function OtherDocumentUpload({
     const handleDrop = (e) => {
         e.preventDefault();
         setIsDragging(false);
-        
+
         const file = e.dataTransfer.files?.[0];
         if (file) {
             handleFileSelect(file);
@@ -119,14 +129,14 @@ export function OtherDocumentUpload({
     };
 
     const handleRemove = (documentId) => {
-        const updatedDocuments = value.filter(doc => doc.id !== documentId);
+        const updatedDocuments = value.filter((doc) => doc.id !== documentId);
         onChange(updatedDocuments);
         toast.success("Document removed");
     };
 
     const updateDescription = (documentId, newDescription) => {
-        const updatedDocuments = value.map(doc => 
-            doc.id === documentId 
+        const updatedDocuments = value.map((doc) =>
+            doc.id === documentId
                 ? { ...doc, description: newDescription }
                 : doc
         );
@@ -134,15 +144,15 @@ export function OtherDocumentUpload({
     };
 
     const openPreview = (document) => {
-        window.open(document.url, '_blank');
+        window.open(document.url, "_blank");
     };
 
     const isImage = (fileType) => {
-        return fileType && fileType.startsWith('image/');
+        return fileType && fileType.startsWith("image/");
     };
 
     const isPDF = (fileType) => {
-        return fileType === 'application/pdf' || fileType.includes('pdf');
+        return fileType === "application/pdf" || fileType.includes("pdf");
     };
 
     return (
@@ -174,22 +184,29 @@ export function OtherDocumentUpload({
                         accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                         className="hidden"
                     />
-                    
+
                     <div className="text-center space-y-3">
                         <div className="flex justify-center">
-                            <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                                isDragging ? 'bg-blue-100' : 'bg-gray-100'
-                            }`}>
-                                <Plus className={`w-6 h-6 ${isDragging ? 'text-blue-500' : 'text-gray-400'}`} />
+                            <div
+                                className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                                    isDragging ? "bg-blue-100" : "bg-gray-100"
+                                }`}
+                            >
+                                <Plus
+                                    className={`w-6 h-6 ${
+                                        isDragging
+                                            ? "text-blue-500"
+                                            : "text-gray-400"
+                                    }`}
+                                />
                             </div>
                         </div>
 
                         <div>
                             <p className="text-sm font-medium text-gray-700">
-                                {isDragging 
+                                {isDragging
                                     ? "Drop your document here"
-                                    : "Add Another Document"
-                                }
+                                    : "Add Another Document"}
                             </p>
                             <p className="text-xs text-gray-500 mt-1">
                                 Drag and drop or click to browse
@@ -198,14 +215,17 @@ export function OtherDocumentUpload({
 
                         <div className="text-xs text-gray-500">
                             <p>
-                                Accepted formats: PDF, JPG, PNG, DOC, DOCX up to {maxSize} MB
+                                Accepted formats: PDF, JPG, PNG, DOC, DOCX up to{" "}
+                                {maxSize} MB
                             </p>
                         </div>
 
                         {loading && (
                             <div className="flex items-center justify-center mt-2">
                                 <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mr-2" />
-                                <span className="text-sm text-blue-600">Uploading...</span>
+                                <span className="text-sm text-blue-600">
+                                    Uploading...
+                                </span>
                             </div>
                         )}
                     </div>
@@ -218,9 +238,12 @@ export function OtherDocumentUpload({
                     <Label className="text-sm font-medium text-gray-700">
                         Uploaded Documents ({value.length})
                     </Label>
-                    
+
                     {value.map((document, index) => (
-                        <Card key={document.id || index} className="border border-gray-200 bg-white">
+                        <Card
+                            key={document.id || index}
+                            className="border border-gray-200 bg-white"
+                        >
                             <CardContent className="p-4">
                                 <div className="flex items-start gap-4">
                                     {/* File Preview */}
@@ -232,15 +255,21 @@ export function OtherDocumentUpload({
                                                     alt="Document preview"
                                                     className="w-16 h-16 object-cover rounded-lg border-2 border-gray-200 shadow-sm"
                                                     onError={(e) => {
-                                                        console.error("Image failed to load:", document.url);
-                                                        e.target.style.display = 'none';
+                                                        console.error(
+                                                            "Image failed to load:",
+                                                            document.url
+                                                        );
+                                                        e.target.style.display =
+                                                            "none";
                                                     }}
                                                 />
                                                 <Button
                                                     type="button"
                                                     size="sm"
                                                     variant="secondary"
-                                                    onClick={() => openPreview(document)}
+                                                    onClick={() =>
+                                                        openPreview(document)
+                                                    }
                                                     className="absolute -top-2 -right-2 h-6 w-6 p-0 bg-white border border-gray-300 shadow-sm hover:shadow-md"
                                                 >
                                                     <Eye className="h-3 w-3" />
@@ -276,8 +305,15 @@ export function OtherDocumentUpload({
                                             <Input
                                                 type="text"
                                                 placeholder="Enter document description..."
-                                                value={document.description || ""}
-                                                onChange={(e) => updateDescription(document.id, e.target.value)}
+                                                value={
+                                                    document.description || ""
+                                                }
+                                                onChange={(e) =>
+                                                    updateDescription(
+                                                        document.id,
+                                                        e.target.value
+                                                    )
+                                                }
                                                 className="h-8 text-sm"
                                             />
                                         </div>
@@ -288,7 +324,9 @@ export function OtherDocumentUpload({
                                                 type="button"
                                                 size="sm"
                                                 variant="outline"
-                                                onClick={() => openPreview(document)}
+                                                onClick={() =>
+                                                    openPreview(document)
+                                                }
                                                 className="h-7 px-2 text-xs"
                                             >
                                                 <Eye className="h-3 w-3 mr-1" />
@@ -298,7 +336,9 @@ export function OtherDocumentUpload({
                                                 type="button"
                                                 size="sm"
                                                 variant="outline"
-                                                onClick={() => handleRemove(document.id)}
+                                                onClick={() =>
+                                                    handleRemove(document.id)
+                                                }
                                                 disabled={loading}
                                                 className="h-7 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
                                             >

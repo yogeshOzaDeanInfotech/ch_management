@@ -58,14 +58,24 @@ export function DocumentUpload({
         setFileName(file.name);
         setLoading(true);
 
-        console.log('Uploading file:', file.name, 'Type:', file.type, 'Size:', file.size);
+        console.log(
+            "Uploading file:",
+            file.name,
+            "Type:",
+            file.type,
+            "Size:",
+            file.size
+        );
 
         // Create preview for images immediately
         if (file.type.startsWith("image/")) {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const previewUrl = e.target.result;
-                console.log('Setting preview from FileReader:', previewUrl ? 'success' : 'failed');
+                console.log(
+                    "Setting preview from FileReader:",
+                    previewUrl ? "success" : "failed"
+                );
                 setPreview(previewUrl);
                 setShowPreview(true);
             };
@@ -83,31 +93,33 @@ export function DocumentUpload({
             });
 
             if (!response.ok) {
-                throw new Error(`Upload failed with status: ${response.status}`);
+                throw new Error(
+                    `Upload failed with status: ${response.status}`
+                );
             }
 
             const data = await response.json();
-            console.log('Upload response:', data);
-            
+            console.log("Upload response:", data);
+
             const uploadedUrl = data.urls?.[0] || data.url;
-            console.log('Uploaded URL:', uploadedUrl);
-            
+            console.log("Uploaded URL:", uploadedUrl);
+
             if (!uploadedUrl) {
-                throw new Error('No URL returned from upload');
+                throw new Error("No URL returned from upload");
             }
-            
+
             // Update the form with the uploaded URL
             onChange(uploadedUrl);
-            
+
             // For images, update preview to use the uploaded URL
             if (file.type.startsWith("image/")) {
-                console.log('Updating preview to uploaded URL:', uploadedUrl);
+                console.log("Updating preview to uploaded URL:", uploadedUrl);
                 setPreview(uploadedUrl);
                 setShowPreview(true);
             } else {
                 setShowPreview(true);
             }
-            
+
             toast.success("Document uploaded successfully");
         } catch (error) {
             console.error("Upload error:", error);
@@ -203,8 +215,11 @@ export function DocumentUpload({
                                             alt="Document preview"
                                             className="w-24 h-24 object-cover rounded-lg border-2 border-gray-200 shadow-sm"
                                             onError={(e) => {
-                                                console.error("Image failed to load:", preview);
-                                                e.target.style.display = 'none';
+                                                console.error(
+                                                    "Image failed to load:",
+                                                    preview
+                                                );
+                                                e.target.style.display = "none";
                                             }}
                                         />
                                         <Button
@@ -235,7 +250,7 @@ export function DocumentUpload({
                                 <p className="text-xs text-gray-500 uppercase mt-1">
                                     {fileType} file
                                 </p>
-                                
+
                                 <div className="flex gap-2 mt-3">
                                     <Button
                                         type="button"
@@ -291,19 +306,28 @@ export function DocumentUpload({
                     <CardContent className="p-6">
                         <div className="text-center space-y-3">
                             <div className="flex justify-center">
-                                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                                    isDragging ? 'bg-blue-100' : 'bg-gray-100'
-                                }`}>
-                                    <Upload className={`w-6 h-6 ${isDragging ? 'text-blue-500' : 'text-gray-400'}`} />
+                                <div
+                                    className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                                        isDragging
+                                            ? "bg-blue-100"
+                                            : "bg-gray-100"
+                                    }`}
+                                >
+                                    <Upload
+                                        className={`w-6 h-6 ${
+                                            isDragging
+                                                ? "text-blue-500"
+                                                : "text-gray-400"
+                                        }`}
+                                    />
                                 </div>
                             </div>
 
                             <div>
                                 <p className="text-sm font-medium text-gray-700">
-                                    {isDragging 
+                                    {isDragging
                                         ? `Drop your ${label.toLowerCase()} here`
-                                        : `Upload ${label}`
-                                    }
+                                        : `Upload ${label}`}
                                 </p>
                                 <p className="text-xs text-gray-500 mt-1">
                                     Drag and drop or click to browse
@@ -312,14 +336,17 @@ export function DocumentUpload({
 
                             <div className="text-xs text-gray-500">
                                 <p>
-                                    Accepted formats: PDF, JPG, PNG up to {maxSize} MB
+                                    Accepted formats: PDF, JPG, PNG up to{" "}
+                                    {maxSize} MB
                                 </p>
                             </div>
 
                             {loading && (
                                 <div className="flex items-center justify-center mt-2">
                                     <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mr-2" />
-                                    <span className="text-sm text-blue-600">Uploading...</span>
+                                    <span className="text-sm text-blue-600">
+                                        Uploading...
+                                    </span>
                                 </div>
                             )}
                         </div>
