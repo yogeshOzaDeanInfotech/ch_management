@@ -71,6 +71,7 @@ const fetchDepartments = async () => {
 };
 
 const createEmployee = async (data) => {
+    console.log("worked");
     const response = await fetch("/api/employees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -546,34 +547,14 @@ export default function Employees() {
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <FormField
                                         label="Full Name"
-                                        error={errors.name?.message}
-                                        icon={<User className="w-4 h-4" />}
-                                    >
-                                        <input
-                                            type="text"
-                                            placeholder="Enter full name"
-                                            {...register("name")}
-                                            className="w-full input"
-                                        />
-                                    </FormField>
-
-                                    <FormField
-                                        label="Profile Picture"
-                                        error={errors.avatarUrl?.message}
-                                        icon={<Upload className="w-4 h-4" />}
-                                    >
-                                        <FileUpload
-                                            label="Upload Avatar"
-                                            accept="image/*"
-                                            onChange={(file) =>
-                                                handleFileUpload(
-                                                    file,
-                                                    "avatarUrl"
-                                                )
-                                            }
-                                        />
-                                    </FormField>
-
+                                        name="name"
+                                        type="text"
+                                        placeholder="Enter full name"
+                                        register={register}
+                                        error={errors.name}
+                                        icon={User}
+                                        required
+                                    />
                                     <FormField
                                         label="Email Address"
                                         name="email"
@@ -581,7 +562,6 @@ export default function Employees() {
                                         placeholder="Enter email address"
                                         register={register}
                                         error={errors.email}
-                                        value={watchedEmail}
                                         icon={Mail}
                                     />
                                     <FormField
@@ -594,12 +574,67 @@ export default function Employees() {
                                         icon={Phone}
                                     />
                                     <FormField
+                                        label="Alternative Contact"
+                                        name="contact"
+                                        type="tel"
+                                        placeholder="Enter alternative contact"
+                                        register={register}
+                                        error={errors.contact}
+                                        icon={Phone}
+                                    />
+                                    <FormField
                                         label="Date of Birth"
                                         name="dob"
                                         type="date"
                                         register={register}
                                         error={errors.dob}
                                         icon={Calendar}
+                                    />
+                                    <FormField
+                                        label="Guardian Name"
+                                        name="guardianName"
+                                        type="text"
+                                        placeholder="Enter guardian name"
+                                        register={register}
+                                        error={errors.guardianName}
+                                        icon={User}
+                                    />
+                                </div>
+                            </FormSection>
+
+                            <FormSection
+                                title="Contact Information"
+                                description="Address and postal details"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="sm:col-span-2">
+                                        <FormField
+                                            label="Address"
+                                            name="address"
+                                            type="textarea"
+                                            placeholder="Enter complete address"
+                                            register={register}
+                                            error={errors.address}
+                                            icon={MapPin}
+                                        />
+                                    </div>
+                                    <FormField
+                                        label="Postal Code"
+                                        name="postalCode"
+                                        type="text"
+                                        placeholder="Enter postal code"
+                                        register={register}
+                                        error={errors.postalCode}
+                                        icon={MapPin}
+                                    />
+                                    <FormField
+                                        label="References"
+                                        name="references"
+                                        type="text"
+                                        placeholder="Enter references"
+                                        register={register}
+                                        error={errors.references}
+                                        icon={Users}
                                     />
                                 </div>
                             </FormSection>
@@ -611,27 +646,15 @@ export default function Employees() {
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <FormField
                                         label="Department"
-                                        error={errors.departmentId?.message}
-                                        icon={<Building2 className="w-4 h-4" />}
-                                    >
-                                        <select
-                                            {...register("departmentId")}
-                                            className="w-full select"
-                                            defaultValue=""
-                                        >
-                                            <option value="" disabled>
-                                                Select Department
-                                            </option>
-                                            {departments?.map((dept) => (
-                                                <option
-                                                    key={dept.id}
-                                                    value={dept.id}
-                                                >
-                                                    {dept.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </FormField>
+                                        name="departmentId"
+                                        type="select"
+                                        placeholder="Select Department"
+                                        register={register}
+                                        error={errors.departmentId}
+                                        icon={Building2}
+                                        options={departmentOptions}
+                                        required
+                                    />
                                     <FormField
                                         label="Position/Post"
                                         name="post"
@@ -658,120 +681,107 @@ export default function Employees() {
                                         error={errors.qualification}
                                         icon={GraduationCap}
                                     />
+                                    <div className="sm:col-span-2">
+                                        <FormField
+                                            label="Skills"
+                                            name="skills"
+                                            type="textarea"
+                                            placeholder="Enter skills and expertise"
+                                            register={register}
+                                            error={errors.skills}
+                                            icon={Badge}
+                                        />
+                                    </div>
                                 </div>
                             </FormSection>
 
                             <FormSection
-                                title="Documents"
-                                description="Upload required documents"
+                                title="Documents & ID Proofs"
+                                description="Upload required documents and identification"
                             >
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <FormField
-                                        label="Aadhaar Card"
-                                        error={errors.aadharFileUrl?.message}
-                                        icon={
-                                            <CreditCard className="w-4 h-4" />
-                                        }
-                                    >
-                                        <FileUpload
-                                            label="Upload Aadhaar Card"
-                                            accept=".pdf,.jpg,.jpeg,.png"
-                                            onChange={(file) =>
-                                                handleFileUpload(
-                                                    file,
-                                                    "aadharFileUrl"
-                                                )
-                                            }
-                                        />
-                                    </FormField>
-
+                                        label="Aadhaar Number"
+                                        name="aadhar"
+                                        type="text"
+                                        placeholder="Enter Aadhaar number"
+                                        register={register}
+                                        error={errors.aadhar}
+                                        icon={CreditCard}
+                                    />
                                     <FormField
-                                        label="PAN Card"
-                                        error={errors.panFileUrl?.message}
-                                        icon={
-                                            <CreditCard className="w-4 h-4" />
-                                        }
-                                    >
+                                        label="PAN Number"
+                                        name="pan"
+                                        type="text"
+                                        placeholder="Enter PAN number"
+                                        register={register}
+                                        error={errors.pan}
+                                        icon={CreditCard}
+                                    />
+                                    <div className="space-y-2">
                                         <FileUpload
-                                            label="Upload PAN Card"
-                                            accept=".pdf,.jpg,.jpeg,.png"
-                                            onChange={(file) =>
-                                                handleFileUpload(
-                                                    file,
-                                                    "panFileUrl"
-                                                )
-                                            }
+                                            label="Profile Picture"
+                                            accept="image/*"
+                                            onChange={(file) => handleFileUpload(file, "avatarUrl")}
+                                            icon={Upload}
                                         />
-                                    </FormField>
-
+                                    </div>
+                                    <div className="space-y-2">
+                                        <FileUpload
+                                            label="Aadhaar Card"
+                                            accept=".pdf,.jpg,.jpeg,.png"
+                                            onChange={(file) => handleFileUpload(file, "aadharFileUrl")}
+                                            icon={Upload}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <FileUpload
+                                            label="PAN Card"
+                                            accept=".pdf,.jpg,.jpeg,.png"
+                                            onChange={(file) => handleFileUpload(file, "panFileUrl")}
+                                            icon={Upload}
+                                        />
+                                    </div>
                                     <div className="sm:col-span-2">
                                         <FormField
                                             label="Other Documents"
-                                            icon={
-                                                <Upload className="w-4 h-4" />
-                                            }
+                                            icon={Upload}
                                         >
                                             <div className="space-y-2">
                                                 <FileUpload
                                                     label="Upload Additional Document"
                                                     accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                                                    onChange={
-                                                        handleOtherFileUpload
-                                                    }
+                                                    onChange={handleOtherFileUpload}
                                                 />
-                                                {otherFiles.map(
-                                                    (file, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="flex items-center gap-2"
+                                                {otherFiles.map((file, index) => (
+                                                    <div
+                                                        key={index}
+                                                        className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm"
+                                                    >
+                                                        <input
+                                                            type="text"
+                                                            placeholder="Document description"
+                                                            className="w-full rounded-md border-gray-300 focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                                                            value={file.description}
+                                                            onChange={(e) => {
+                                                                const newFiles = [...otherFiles];
+                                                                newFiles[index].description = e.target.value;
+                                                                setOtherFiles(newFiles);
+                                                            }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            className="text-red-500 hover:text-red-700 transition-colors"
+                                                            onClick={() => {
+                                                                setOtherFiles((files) =>
+                                                                    files.filter((_, i) => i !== index)
+                                                                );
+                                                            }}
                                                         >
-                                                            <input
-                                                                type="text"
-                                                                placeholder="Document description"
-                                                                className="w-full input"
-                                                                value={
-                                                                    file.description
-                                                                }
-                                                                onChange={(
-                                                                    e
-                                                                ) => {
-                                                                    const newFiles =
-                                                                        [
-                                                                            ...otherFiles,
-                                                                        ];
-                                                                    newFiles[
-                                                                        index
-                                                                    ].description =
-                                                                        e.target.value;
-                                                                    setOtherFiles(
-                                                                        newFiles
-                                                                    );
-                                                                }}
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                className="text-red-500 hover:text-red-700"
-                                                                onClick={() => {
-                                                                    setOtherFiles(
-                                                                        (
-                                                                            files
-                                                                        ) =>
-                                                                            files.filter(
-                                                                                (
-                                                                                    _,
-                                                                                    i
-                                                                                ) =>
-                                                                                    i !==
-                                                                                    index
-                                                                            )
-                                                                    );
-                                                                }}
-                                                            >
-                                                                <Trash2 className="w-4 h-4" />
-                                                            </button>
-                                                        </div>
-                                                    )
-                                                )}
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </FormField>
                                     </div>
