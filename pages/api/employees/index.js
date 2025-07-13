@@ -84,7 +84,7 @@ export default async function handler(req, res) {
                         .json({ error: "Name and department are required" });
                 }
 
-                // Check if department exists
+                // ✅ With MongoDB ObjectId, just use string directly
                 const department = await prisma.department.findUnique({
                     where: { id: departmentId },
                 });
@@ -119,7 +119,7 @@ export default async function handler(req, res) {
                         guardianName,
                         postalCode,
                         references,
-                        departmentId,
+                        departmentId, // ✅ use string
                     },
                     include: {
                         department: {
@@ -131,7 +131,7 @@ export default async function handler(req, res) {
                     },
                 });
 
-                // Create audit log
+                // ✅ audit log
                 await createAuditLog(
                     session.user.id,
                     AUDIT_ACTIONS.CREATE,
@@ -145,7 +145,14 @@ export default async function handler(req, res) {
 
                 res.status(201).json(employee);
             } catch (error) {
-                console.error("Error creating employee:", error);
+                console.error(
+                    "Error creating employee:",
+                    error,
+                    "code:",
+                    error.code,
+                    "meta:",
+                    error.meta
+                );
                 if (error.code === "P2002") {
                     res.status(400).json({
                         error: "Employee with this email/aadhar/pan already exists",

@@ -1,4 +1,5 @@
 import React from "react";
+import { Controller } from "react-hook-form";
 import { Label } from "./label";
 import { Input } from "./input";
 import {
@@ -16,6 +17,7 @@ export function FormField({
     type = "text",
     placeholder,
     register,
+    control, // 🆕 add this
     error,
     required = false,
     options = [],
@@ -31,36 +33,49 @@ export function FormField({
     const isValid = !hasError && value;
 
     const renderInput = () => {
-        if (type === "select") {
+        if (type === "select" && control) {
             return (
-                <Select
-                    value={value}
-                    onValueChange={onChange}
-                    disabled={disabled}
-                >
-                    <SelectTrigger
-                        className={`
-                            transition-all duration-200 
-                            ${
-                                hasError
-                                    ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                                    : isValid
-                                    ? "border-green-500 focus:border-green-500 focus:ring-green-500"
-                                    : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                            }
-                            ${disabled ? "opacity-50 cursor-not-allowed" : ""}
-                        `}
-                    >
-                        <SelectValue placeholder={placeholder} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {options.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <Controller
+                    name={name}
+                    control={control}
+                    render={({ field }) => (
+                        <Select
+                            value={field.value}
+                            onValueChange={(val) => field.onChange(val)}
+                            disabled={disabled}
+                        >
+                            <SelectTrigger
+                                className={`
+                                    transition-all duration-200 
+                                    ${
+                                        hasError
+                                            ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                                            : isValid
+                                            ? "border-green-500 focus:border-green-500 focus:ring-green-500"
+                                            : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                                    }
+                                    ${
+                                        disabled
+                                            ? "opacity-50 cursor-not-allowed"
+                                            : ""
+                                    }
+                                `}
+                            >
+                                <SelectValue placeholder={placeholder} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {options.map((option) => (
+                                    <SelectItem
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
+                />
             );
         }
 
@@ -104,8 +119,7 @@ export function FormField({
         <div className="space-y-2">
             <Label
                 htmlFor={name}
-                className={`
-                    text-sm font-medium flex items-center gap-2
+                className={`text-sm font-medium flex items-center gap-2
                     ${hasError ? "text-red-700" : "text-gray-700"}
                 `}
             >

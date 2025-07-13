@@ -213,6 +213,7 @@ export default function Employees() {
         reset,
         setValue,
         watch,
+        control,
         formState: { errors },
     } = useForm({
         resolver: zodResolver(employeeSchema),
@@ -649,12 +650,13 @@ export default function Employees() {
                                         name="departmentId"
                                         type="select"
                                         placeholder="Select Department"
-                                        register={register}
+                                        control={control} // 🆕 use control
                                         error={errors.departmentId}
                                         icon={Building2}
                                         options={departmentOptions}
                                         required
                                     />
+
                                     <FormField
                                         label="Position/Post"
                                         name="post"
@@ -722,7 +724,12 @@ export default function Employees() {
                                         <FileUpload
                                             label="Profile Picture"
                                             accept="image/*"
-                                            onChange={(file) => handleFileUpload(file, "avatarUrl")}
+                                            onChange={(file) =>
+                                                handleFileUpload(
+                                                    file,
+                                                    "avatarUrl"
+                                                )
+                                            }
                                             icon={Upload}
                                         />
                                     </div>
@@ -730,7 +737,12 @@ export default function Employees() {
                                         <FileUpload
                                             label="Aadhaar Card"
                                             accept=".pdf,.jpg,.jpeg,.png"
-                                            onChange={(file) => handleFileUpload(file, "aadharFileUrl")}
+                                            onChange={(file) =>
+                                                handleFileUpload(
+                                                    file,
+                                                    "aadharFileUrl"
+                                                )
+                                            }
                                             icon={Upload}
                                         />
                                     </div>
@@ -738,7 +750,12 @@ export default function Employees() {
                                         <FileUpload
                                             label="PAN Card"
                                             accept=".pdf,.jpg,.jpeg,.png"
-                                            onChange={(file) => handleFileUpload(file, "panFileUrl")}
+                                            onChange={(file) =>
+                                                handleFileUpload(
+                                                    file,
+                                                    "panFileUrl"
+                                                )
+                                            }
                                             icon={Upload}
                                         />
                                     </div>
@@ -751,37 +768,63 @@ export default function Employees() {
                                                 <FileUpload
                                                     label="Upload Additional Document"
                                                     accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                                                    onChange={handleOtherFileUpload}
+                                                    onChange={
+                                                        handleOtherFileUpload
+                                                    }
                                                 />
-                                                {otherFiles.map((file, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm"
-                                                    >
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Document description"
-                                                            className="w-full rounded-md border-gray-300 focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-                                                            value={file.description}
-                                                            onChange={(e) => {
-                                                                const newFiles = [...otherFiles];
-                                                                newFiles[index].description = e.target.value;
-                                                                setOtherFiles(newFiles);
-                                                            }}
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            className="text-red-500 hover:text-red-700 transition-colors"
-                                                            onClick={() => {
-                                                                setOtherFiles((files) =>
-                                                                    files.filter((_, i) => i !== index)
-                                                                );
-                                                            }}
+                                                {otherFiles.map(
+                                                    (file, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm"
                                                         >
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
-                                                    </div>
-                                                ))}
+                                                            <input
+                                                                type="text"
+                                                                placeholder="Document description"
+                                                                className="w-full rounded-md border-gray-300 focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                                                                value={
+                                                                    file.description
+                                                                }
+                                                                onChange={(
+                                                                    e
+                                                                ) => {
+                                                                    const newFiles =
+                                                                        [
+                                                                            ...otherFiles,
+                                                                        ];
+                                                                    newFiles[
+                                                                        index
+                                                                    ].description =
+                                                                        e.target.value;
+                                                                    setOtherFiles(
+                                                                        newFiles
+                                                                    );
+                                                                }}
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                className="text-red-500 hover:text-red-700 transition-colors"
+                                                                onClick={() => {
+                                                                    setOtherFiles(
+                                                                        (
+                                                                            files
+                                                                        ) =>
+                                                                            files.filter(
+                                                                                (
+                                                                                    _,
+                                                                                    i
+                                                                                ) =>
+                                                                                    i !==
+                                                                                    index
+                                                                            )
+                                                                    );
+                                                                }}
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
+                                                    )
+                                                )}
                                             </div>
                                         </FormField>
                                     </div>
