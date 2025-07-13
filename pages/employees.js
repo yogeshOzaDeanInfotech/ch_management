@@ -8,7 +8,7 @@ import Layout from "../components/layout/Layout";
 import DataTable from "../components/common/DataTable";
 import { FormDialog, ConfirmDialog } from "../components/forms/enhanced-dialog";
 import { FormField, FormSection } from "../components/forms/form-field";
-import { FileUploadButton } from "../components/forms/file-upload";
+import { OtherDocumentUpload } from "../components/forms/other-document-upload";
 import { AvatarUpload } from "../components/forms/avatar-upload";
 import { DocumentUpload } from "../components/forms/document-upload";
 import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
@@ -250,20 +250,6 @@ export default function Employees() {
         }
     };
 
-    const handleOtherFileUpload = async (file) => {
-        try {
-            setUploading(true);
-            const url = await uploadFile(file);
-            setOtherFiles((prev) => [...prev, { url, description: "" }]);
-            toast.success("File uploaded successfully!");
-        } catch (error) {
-            toast.error("Failed to upload file");
-            console.error("Upload error:", error);
-        } finally {
-            setUploading(false);
-        }
-    };
-
     const onSubmit = async (data) => {
         const cleanData = {
             ...Object.fromEntries(
@@ -310,7 +296,39 @@ export default function Employees() {
         setValue("avatarUrl", employee.avatarUrl || "");
         setValue("aadharFileUrl", employee.aadharFileUrl || "");
         setValue("panFileUrl", employee.panFileUrl || "");
-        setOtherFiles(employee.otherFiles || []);
+        
+        // Handle both old and new formats of otherFiles
+        const otherFilesData = employee.otherFiles || [];
+        const formattedOtherFiles = otherFilesData.map((file, index) => {
+            if (typeof file === 'string') {
+                // Old format - just URL string
+                return {
+                    id: `legacy-${index}`,
+                    url: file,
+                    fileName: file.split('/').pop() || `Document ${index + 1}`,
+                    fileType: file.split('.').pop()?.toLowerCase() || 'unknown',
+                    fileExtension: file.split('.').pop()?.toLowerCase() || 'unknown',
+                    description: `Document ${index + 1}`,
+                    uploadedAt: new Date().toISOString()
+                };
+            } else if (file.url && !file.id) {
+                // Partial new format - has url and description but no id
+                return {
+                    id: `migrated-${index}`,
+                    url: file.url,
+                    fileName: file.url.split('/').pop() || file.fileName || `Document ${index + 1}`,
+                    fileType: file.fileType || file.url.split('.').pop()?.toLowerCase() || 'unknown',
+                    fileExtension: file.fileExtension || file.url.split('.').pop()?.toLowerCase() || 'unknown',
+                    description: file.description || `Document ${index + 1}`,
+                    uploadedAt: file.uploadedAt || new Date().toISOString()
+                };
+            } else {
+                // New format - complete object
+                return file;
+            }
+        });
+        
+        setOtherFiles(formattedOtherFiles);
         setIsDialogOpen(true);
     };
 
@@ -529,17 +547,7 @@ export default function Employees() {
 
     return (
         <Layout>
-            <div className="container mx-auto py-8 space-y-8">
-                <div className="space-y-2">
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        Employee Management
-                    </h1>
-                    <p className="text-lg text-muted-foreground">
-                        Manage your organization&apos;s workforce and employee
-                        information
-                    </p>
-                </div>
-
+            <div className="container mx-auto py-2 space-y-2">
                 <DataTable
                     title="Employees"
                     description="Comprehensive employee directory and management"
@@ -793,54 +801,51 @@ export default function Employees() {
                                     loading={uploading}
                                 />
 
-                                <div className="space-y-2">
-                                    <FileUploadButton
-                                        onChange={handleOtherFileUpload}
-                                        label="Other Documents"
-                                        description="Upload additional documents"
-                                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                                        maxSize={5}
-                                        loading={uploading}
-                                    />
+                                <OtherDocumentUpload
+                                    value={otherFiles}
+                                    onChange={setOtherFiles}
+                                    label="Other Documents"
+                                    description="Upload additional documents (ID proofs, certificates, etc.)"
+                                    maxSize={5}
+                                />
 
-                                    {otherFiles.map((file, index) => (
-                                        <div
-                                            key={index}
-                                            className="flex items-center gap-2 p-2 rounded-md border bg-white"
+                                {/* Legacy file display - keeping for backward compatibility */}
+                                {otherFiles.filter(file => typeof file === 'string' || !file.id).map((file, index) => (
+                                    <div
+                                        key={index}
+                                        className="flex items-center gap-2 p-2 rounded-md border bg-white"
+                                    >
+                                        <input
+                                            type="text"
+                                            placeholder="Document description"
+                                            className="flex-1 bg-transparent border-none focus:outline-none text-sm"
+                                            value={file.description || ""}
+                                            onChange={(e) => {
+                                                const newFiles = [...otherFiles];
+                                                if (typeof newFiles[index] === 'string') {
+                                                    newFiles[index] = {
+                                                        url: newFiles[index],
+                                                        description: e.target.value
+                                                    };
+                                                } else {
+                                                    newFiles[index].description = e.target.value;
+                                                }
+                                                setOtherFiles(newFiles);
+                                            }}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="text-destructive hover:text-destructive/80"
+                                            onClick={() => {
+                                                setOtherFiles((files) =>
+                                                    files.filter((_, i) => i !== index)
+                                                );
+                                            }}
                                         >
-                                            <input
-                                                type="text"
-                                                placeholder="Document description"
-                                                className="flex-1 bg-transparent border-none focus:outline-none text-sm"
-                                                value={file.description}
-                                                onChange={(e) => {
-                                                    const newFiles = [
-                                                        ...otherFiles,
-                                                    ];
-                                                    newFiles[
-                                                        index
-                                                    ].description =
-                                                        e.target.value;
-                                                    setOtherFiles(newFiles);
-                                                }}
-                                            />
-                                            <button
-                                                type="button"
-                                                className="text-destructive hover:text-destructive/80"
-                                                onClick={() => {
-                                                    setOtherFiles((files) =>
-                                                        files.filter(
-                                                            (_, i) =>
-                                                                i !== index
-                                                        )
-                                                    );
-                                                }}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </FormSection>

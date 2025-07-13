@@ -171,12 +171,14 @@ export function FormSection({ title, description, children, className = "" }) {
     return (
         <div className={`space-y-4 ${className}`}>
             {title && (
-                <div className="border-b border-gray-200 pb-2">
-                    <h3 className="text-lg font-semibold text-gray-800">
+                <div className="pb-3">
+                    <h3 className="text-base font-medium text-gray-900">
                         {title}
                     </h3>
                     {description && (
-                        <p className="text-sm text-gray-600">{description}</p>
+                        <p className="text-sm text-gray-500 mt-1">
+                            {description}
+                        </p>
                     )}
                 </div>
             )}

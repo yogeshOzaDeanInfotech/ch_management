@@ -445,19 +445,10 @@ export default function Cheques() {
         <ProtectedPage>
             <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
                 <div className="container mx-auto px-4 py-8">
-                    <div className="mb-8">
-                        <h1 className="text-4xl font-bold text-gray-800 mb-2">
-                            Cheque Management
-                        </h1>
-                        <p className="text-gray-600 text-lg">
-                            Track and manage financial cheques with
-                            comprehensive status monitoring
-                        </p>
-                    </div>
 
                     <DataTable
                         title="Cheques"
-                        description="Comprehensive cheque tracking and status management"
+                        description="cheque tracking and status"
                         data={cheques || []}
                         columns={columns}
                         onEdit={handleEdit}

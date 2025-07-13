@@ -17,7 +17,13 @@ export function AvatarUpload({
 }) {
     const [preview, setPreview] = useState(value);
     const [isDragging, setIsDragging] = useState(false);
+    const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef(null);
+
+    // Sync preview with value prop changes
+    React.useEffect(() => {
+        setPreview(value);
+    }, [value]);
 
     const handleFileSelect = async (file) => {
         if (!file) return;
@@ -43,6 +49,7 @@ export function AvatarUpload({
 
         // Upload file
         try {
+            setUploading(true);
             const formData = new FormData();
             formData.append("file", file);
 
@@ -56,12 +63,15 @@ export function AvatarUpload({
             }
 
             const data = await response.json();
-            onChange(data.url);
+            const uploadedUrl = data.urls?.[0] || data.url;
+            onChange(uploadedUrl);
             toast.success("Image uploaded successfully");
         } catch (error) {
             console.error("Upload error:", error);
             toast.error("Failed to upload image");
             setPreview(value); // Reset preview on error
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -107,7 +117,7 @@ export function AvatarUpload({
         <div className={`space-y-4 ${className}`}>
             {label && (
                 <div>
-                    <label className="text-sm font-medium text-gray-700">
+                    <label className="text-sm font-medium text-gray-900">
                         {label}
                     </label>
                     {description && (
@@ -118,10 +128,10 @@ export function AvatarUpload({
                 </div>
             )}
 
-            <div className="flex items-start gap-6">
+            <div className="flex justify-center">
                 {/* Avatar Preview */}
-                <div className="flex-shrink-0">
-                    <Avatar className="w-24 h-24 border-2 border-gray-200">
+                <div className="flex-shrink-0 relative">
+                    <Avatar className="w-24 h-24 border-4 border-white shadow-lg ring-2 ring-gray-100">
                         {preview ? (
                             <AvatarImage
                                 src={preview}
@@ -129,80 +139,53 @@ export function AvatarUpload({
                                 className="object-cover"
                             />
                         ) : (
-                            <AvatarFallback className="bg-gray-100">
-                                <User className="w-10 h-10 text-gray-400" />
+                            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600">
+                                <User className="w-10 h-10 text-white" />
                             </AvatarFallback>
                         )}
                     </Avatar>
 
-                    {preview && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={handleRemove}
-                            className="mt-2 w-full text-red-600 hover:text-red-700 hover:bg-red-50"
-                            disabled={loading}
-                        >
-                            <X className="w-4 h-4 mr-1" />
-                            Remove
-                        </Button>
-                    )}
-                </div>
-
-                {/* Upload Area */}
-                <div className="flex-1">
-                    <Card
-                        className={`border-2 border-dashed transition-all ${
-                            isDragging
-                                ? "border-blue-400 bg-blue-50"
-                                : "border-gray-300 hover:border-gray-400"
-                        }`}
-                        onDrop={handleDrop}
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
+                    {/* Upload/Camera Icon Overlay */}
+                    <button
+                        type="button"
+                        onClick={handleButtonClick}
+                        disabled={uploading || loading}
+                        className="absolute -bottom-2 -right-2 w-8 h-8 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white rounded-full flex items-center justify-center shadow-lg transition-colors duration-200 border-2 border-white"
+                        title={preview ? "Change photo" : "Upload photo"}
                     >
-                        <CardContent className="p-6">
-                            <div className="text-center space-y-4">
-                                <div className="flex justify-center">
-                                    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
-                                        <Camera className="w-6 h-6 text-gray-400" />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <p className="text-sm font-medium text-gray-700">
-                                        Drag and drop your image here, or
-                                    </p>
-                                    <Button
-                                        type="button"
-                                        variant="link"
-                                        onClick={handleButtonClick}
-                                        disabled={loading}
-                                        className="p-0 h-auto font-medium text-blue-600 hover:text-blue-700"
-                                    >
-                                        browse to upload
-                                    </Button>
-                                </div>
-
-                                <div className="text-xs text-gray-500">
-                                    <p>PNG, JPG, GIF up to {maxSize}MB</p>
-                                    <p>Recommended size: 400x400px</p>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept={accept}
-                        onChange={handleFileInputChange}
-                        className="hidden"
-                        disabled={loading}
-                    />
+                        {uploading ? (
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                            <Camera className="w-4 h-4" />
+                        )}
+                    </button>
                 </div>
             </div>
+
+            {preview && (
+                <div className="flex justify-center">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleRemove}
+                        disabled={uploading || loading}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                        <X className="w-4 h-4 mr-1" />
+                        Remove photo
+                    </Button>
+                </div>
+            )}
+
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept={accept}
+                onChange={handleFileInputChange}
+                className="hidden"
+                disabled={uploading || loading}
+            />
         </div>
     );
 }

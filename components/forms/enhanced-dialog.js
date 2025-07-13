@@ -31,23 +31,17 @@ export function EnhancedDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className={`
-                    ${sizeClasses[size]} 
-                    max-h-[90vh] overflow-y-auto
-                    bg-white/95 backdrop-blur-sm border-0 shadow-2xl
-                    animate-in fade-in-0 zoom-in-95 duration-200
-                    ${className}
-                `}
+                className={`${sizeClasses[size]} max-h-[95vh] flex flex-col ${className}`}
             >
-                <DialogHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 -m-6 p-6 mb-6 border-b border-blue-100">
+                {/* Header */}
+                <DialogHeader className="flex-shrink-0 border-b border-gray-200 pb-4">
                     <div className="flex items-center justify-between">
                         <div className="flex-1">
-                            <DialogTitle className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                            <DialogTitle className="text-lg font-semibold text-gray-900">
                                 {title}
-                                <div className="h-2 w-2 bg-blue-500 rounded-full animate-pulse"></div>
                             </DialogTitle>
                             {description && (
-                                <DialogDescription className="text-gray-600 mt-2">
+                                <DialogDescription className="text-gray-600 mt-1 text-sm">
                                     {description}
                                 </DialogDescription>
                             )}
@@ -56,17 +50,19 @@ export function EnhancedDialog({
                             variant="ghost"
                             size="sm"
                             onClick={() => onOpenChange(false)}
-                            className="hover:bg-red-50 hover:text-red-600 transition-colors duration-200"
+                            className="hover:bg-gray-100 -mr-2"
                         >
                             <X className="h-4 w-4" />
                         </Button>
                     </div>
                 </DialogHeader>
 
-                <div className="space-y-6">{children}</div>
+                {/* Content */}
+                <div className="flex-1 overflow-y-auto py-4">{children}</div>
 
+                {/* Footer */}
                 {footer && (
-                    <div className="flex justify-end space-x-2 pt-6 border-t border-gray-200">
+                    <div className="flex-shrink-0 border-t border-gray-200 pt-4 flex justify-end space-x-3">
                         {footer}
                     </div>
                 )}
@@ -101,6 +97,42 @@ export function FormDialog({
         onOpenChange(false);
     };
 
+    const footer = (
+        <>
+            <Button
+                type="button"
+                variant="outline"
+                onClick={handleCancel}
+                disabled={isLoading}
+                className="border-gray-300 hover:bg-gray-50 text-gray-700"
+            >
+                {cancelLabel}
+            </Button>
+            <Button
+                type="submit"
+                form="employee-form"
+                disabled={isLoading}
+                className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+            >
+                {isLoading ? (
+                    <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        {isEdit ? "Updating..." : "Creating..."}
+                    </>
+                ) : (
+                    <>
+                        {isEdit ? (
+                            <Edit className="h-4 w-4 mr-2" />
+                        ) : (
+                            <Plus className="h-4 w-4 mr-2" />
+                        )}
+                        {submitLabel}
+                    </>
+                )}
+            </Button>
+        </>
+    );
+
     return (
         <EnhancedDialog
             open={open}
@@ -109,46 +141,12 @@ export function FormDialog({
             description={description}
             size={size}
             className={className}
-            footer={
-                <>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleCancel}
-                        disabled={isLoading}
-                        className="hover:bg-gray-50 transition-colors duration-200"
-                    >
-                        {cancelLabel}
-                    </Button>
-                    <Button
-                        type="submit"
-                        form="form-dialog"
-                        disabled={isLoading}
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                    >
-                        {isLoading ? (
-                            <>
-                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                {isEdit ? "Updating..." : "Creating..."}
-                            </>
-                        ) : (
-                            <>
-                                {isEdit ? (
-                                    <Edit className="h-4 w-4 mr-2" />
-                                ) : (
-                                    <Plus className="h-4 w-4 mr-2" />
-                                )}
-                                {submitLabel}
-                            </>
-                        )}
-                    </Button>
-                </>
-            }
+            footer={footer}
         >
             {formMethods ? (
                 <FormProvider {...formMethods}>
                     <form
-                        id="form-dialog"
+                        id="employee-form"
                         onSubmit={handleSubmit}
                         className="space-y-6"
                     >
@@ -157,7 +155,7 @@ export function FormDialog({
                 </FormProvider>
             ) : (
                 <form
-                    id="form-dialog"
+                    id="employee-form"
                     onSubmit={handleSubmit}
                     className="space-y-6"
                 >
