@@ -25,6 +25,7 @@ import {
   Image,
   CreditCard,
   AlertCircle,
+  Plus,
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
 
@@ -37,14 +38,27 @@ const chequeSchema = z.object({
       val => !isNaN(parseFloat(val)) && parseFloat(val) > 0,
       'Amount must be a positive number'
     ),
-  payeeName: z.string().min(1, 'Payee name is required'),
-  bankName: z.string().min(1, 'Bank name is required'),
   issueDate: z.string().min(1, 'Issue date is required'),
-  status: z.enum(['CANCELLED', 'PASS', 'REVERT', 'HOLD']),
+  status: z.enum(['NEW', 'CANCELLED', 'PASS', 'REVERT', 'HOLD']),
   allocatedEmployeeId: z.string().min(1, 'Employee is required'),
   serviceProviderId: z.string().optional(),
   depositDate: z.string().optional(),
-  rejectionReason: z.string().optional(),
+  rejectionReason: z
+    .string()
+    .optional()
+    .refine(
+      (val, ctx) => {
+        const status = ctx.parent?.status;
+        if ((status === 'REVERT' || status === 'CANCELLED') && (!val || val.trim() === '')) {
+          return false;
+        }
+        return true;
+      },
+      {
+        message: 'Rejection reason is required when status is Reverted or Cancelled',
+      }
+    ),
+  additionalNotes: z.string().optional(),
   imageUrl: z.string().optional(),
 });
 
@@ -98,6 +112,7 @@ const deleteCheque = async id => {
 };
 
 const statusLabels = {
+  NEW: 'New',
   CANCELLED: 'Cancelled',
   PASS: 'Passed',
   REVERT: 'Reverted',
@@ -106,6 +121,7 @@ const statusLabels = {
 
 const getStatusBadge = status => {
   const variants = {
+    NEW: 'default',
     CANCELLED: 'destructive',
     PASS: 'success',
     REVERT: 'warning',
@@ -241,6 +257,7 @@ export default function Cheques() {
       serviceProviderId: data.serviceProviderId || null,
       depositDate: data.depositDate || null,
       rejectionReason: data.rejectionReason || null,
+      additionalNotes: data.additionalNotes || null,
       imageUrl: data.imageUrl || null,
     };
 
@@ -256,16 +273,15 @@ export default function Cheques() {
     const formData = {
       chequeNo: cheque.chequeNo || '',
       amount: cheque.amount?.toString() || '',
-      payeeName: cheque.payeeName || '',
-      bankName: cheque.bankName || '',
       issueDate: cheque.issueDate ? new Date(cheque.issueDate).toISOString().split('T')[0] : '',
-      status: cheque.status || 'HOLD',
+      status: cheque.status || 'NEW',
       allocatedEmployeeId: cheque.allocatedEmployeeId || '',
       serviceProviderId: cheque.serviceProviderId || '',
       depositDate: cheque.depositDate
         ? new Date(cheque.depositDate).toISOString().split('T')[0]
         : '',
       rejectionReason: cheque.rejectionReason || '',
+      additionalNotes: cheque.additionalNotes || '',
       imageUrl: cheque.imageUrl || '',
     };
     reset(formData);
@@ -282,14 +298,13 @@ export default function Cheques() {
     reset({
       chequeNo: '',
       amount: '',
-      payeeName: '',
-      bankName: '',
       issueDate: '',
-      status: 'HOLD',
+      status: 'NEW',
       allocatedEmployeeId: '',
       serviceProviderId: '',
       depositDate: '',
       rejectionReason: '',
+      additionalNotes: '',
       imageUrl: '',
     });
     setIsDialogOpen(true);
@@ -300,8 +315,6 @@ export default function Cheques() {
     reset({
       chequeNo: '',
       amount: '',
-      payeeName: '',
-      bankName: '',
       issueDate: '',
       status: 'HOLD',
       allocatedEmployeeId: '',
@@ -315,9 +328,6 @@ export default function Cheques() {
     const promises = data.cheques.map(cheque =>
       createCheque({
         ...cheque,
-        bankName: data.bankName,
-        issueDate: data.issueDate,
-        status: data.status,
         allocatedEmployeeId: data.employeeId,
       })
     );
@@ -331,10 +341,8 @@ export default function Cheques() {
         reset({
           chequeNo: '',
           amount: '',
-          payeeName: '',
-          bankName: '',
           issueDate: '',
-          status: 'HOLD',
+          status: 'NEW',
           allocatedEmployeeId: '',
           imageUrl: '',
         });
@@ -384,19 +392,7 @@ export default function Cheques() {
         </div>
       ),
     },
-    {
-      header: 'Payee & Bank',
-      key: 'payeeName',
-      render: cheque => (
-        <div className="space-y-1">
-          <div className="font-medium text-gray-900">{cheque.payeeName}</div>
-          <div className="text-sm text-gray-500 flex items-center gap-1">
-            <Building2 className="h-3 w-3" />
-            {cheque.bankName}
-          </div>
-        </div>
-      ),
-    },
+
     {
       header: 'Assigned Employee',
       key: 'allocatedEmployee',
@@ -436,6 +432,7 @@ export default function Cheques() {
       key: 'status',
       render: cheque => {
         const statusIcons = {
+          NEW: <Plus className="h-4 w-4 text-blue-600" />,
           PASS: <CheckCircle className="h-4 w-4 text-green-600" />,
           CANCELLED: <XCircle className="h-4 w-4 text-red-600" />,
           HOLD: <Clock className="h-4 w-4 text-gray-600" />,
@@ -443,6 +440,7 @@ export default function Cheques() {
         };
 
         const statusColors = {
+          NEW: 'bg-blue-50 text-blue-700 border-blue-200',
           PASS: 'bg-green-50 text-green-700 border-green-200',
           CANCELLED: 'bg-red-50 text-red-700 border-red-200',
           HOLD: 'bg-gray-50 text-gray-700 border-gray-200',
@@ -480,6 +478,12 @@ export default function Cheques() {
   ];
 
   const statusOptions = [
+    {
+      value: 'NEW',
+      label: 'New',
+      icon: Plus,
+      description: 'Newly created cheque',
+    },
     {
       value: 'HOLD',
       label: 'On Hold',
@@ -553,7 +557,6 @@ export default function Cheques() {
             columns={columns}
             onEdit={handleEdit}
             onDelete={handleDelete}
-            onAdd={handleAdd}
             onBulkAdd={handleBulkAdd}
             onRefresh={handleRefresh}
             loading={isLoading}
@@ -561,7 +564,7 @@ export default function Cheques() {
             sortable={true}
             paginated={true}
             pageSize={10}
-            emptyMessage="No cheques found. Create your first cheque to get started!"
+            emptyMessage="No cheques found. Use bulk create to add cheques!"
             className="shadow-xl"
           />
 
@@ -616,34 +619,6 @@ export default function Cheques() {
               </div>
             </FormSection>
 
-            <FormSection
-              title="Payee & Bank Details"
-              description="Information about the recipient and bank"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  label="Payee Name"
-                  name="payeeName"
-                  type="text"
-                  placeholder="Enter payee name"
-                  register={register}
-                  error={errors.payeeName}
-                  required={true}
-                  icon={User}
-                />
-                <FormField
-                  label="Bank Name"
-                  name="bankName"
-                  type="text"
-                  placeholder="Enter bank name"
-                  register={register}
-                  error={errors.bankName}
-                  required={true}
-                  icon={Building2}
-                />
-              </div>
-            </FormSection>
-
             <FormSection title="Processing Details" description="Status and assignment information">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
@@ -686,8 +661,8 @@ export default function Cheques() {
             </FormSection>
 
             <FormSection
-              title="Service Provider & Additional Details"
-              description="Service provider assignment and additional information"
+              title="Service Provider"
+              description="Service provider assignment and additional details"
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
@@ -711,37 +686,39 @@ export default function Cheques() {
                   description="Date when cheque was deposited (optional)"
                 />
               </div>
-              {watchedStatus === 'REVERT' && (
+              {editingCheque && (
                 <div className="mt-4">
                   <FormField
                     label="Rejection Reason"
                     name="rejectionReason"
-                    type="textarea"
-                    placeholder="Enter rejection reason"
+                    type="text"
+                    placeholder="Enter rejection reason (optional)"
                     register={register}
                     error={errors.rejectionReason}
                     icon={AlertCircle}
-                    description="Reason for cheque rejection (required when status is Reverted)"
-                    required={watchedStatus === 'REVERT'}
+                    description={
+                      watchedStatus === 'REVERT' || watchedStatus === 'CANCELLED'
+                        ? 'Rejection reason is required when status is Reverted or Cancelled'
+                        : 'Optional rejection reason for internal reference'
+                    }
+                    required={watchedStatus === 'REVERT' || watchedStatus === 'CANCELLED'}
                   />
                 </div>
               )}
-            </FormSection>
-
-            <FormSection
-              title="Additional Information"
-              description="Optional details and attachments"
-            >
-              <FormField
-                label="Image URL"
-                name="imageUrl"
-                type="url"
-                placeholder="Enter image URL (optional)"
-                register={register}
-                error={errors.imageUrl}
-                icon={Image}
-                description="Link to cheque image or document"
-              />
+              {editingCheque && (
+                <div className="mt-4">
+                  <FormField
+                    label="Additional Notes"
+                    name="additionalNotes"
+                    type="textarea"
+                    placeholder="Enter any additional notes or comments (optional)"
+                    register={register}
+                    error={errors.additionalNotes}
+                    icon={AlertCircle}
+                    description="Optional notes for internal reference"
+                  />
+                </div>
+              )}
             </FormSection>
           </FormDialog>
 

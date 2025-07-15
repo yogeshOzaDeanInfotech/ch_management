@@ -73,21 +73,19 @@ export default async function handler(req, res) {
         const {
           chequeNo,
           amount,
-          payeeName,
-          bankName,
           issueDate,
           status,
           allocatedEmployeeId,
           serviceProviderId,
           depositDate,
           rejectionReason,
+          additionalNotes,
           imageUrl,
         } = req.body;
 
-        if (!chequeNo || !amount || !payeeName || !bankName || !issueDate || !allocatedEmployeeId) {
+        if (!chequeNo || !amount || !issueDate || !allocatedEmployeeId) {
           return res.status(400).json({
-            error:
-              'Cheque number, amount, payee name, bank name, issue date, and allocated employee are required',
+            error: 'Cheque number, amount, issue date, and allocated employee are required',
           });
         }
 
@@ -107,14 +105,13 @@ export default async function handler(req, res) {
           data: {
             chequeNo: chequeNo.trim(),
             amount: parseFloat(amount),
-            payeeName: payeeName.trim(),
-            bankName: bankName.trim(),
             issueDate: new Date(issueDate),
-            status: status || 'HOLD',
+            status: status || 'NEW',
             allocatedEmployeeId,
             serviceProviderId: serviceProviderId || null,
             depositDate: depositDate ? new Date(depositDate) : null,
             rejectionReason: rejectionReason || null,
+            additionalNotes: additionalNotes || null,
             imageUrl,
           },
           include: {

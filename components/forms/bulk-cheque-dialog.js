@@ -23,9 +23,6 @@ import {
 const bulkChequeSchema = z.object({
   departmentId: z.string().min(1, 'Department is required'),
   employeeId: z.string().min(1, 'Employee is required'),
-  bankName: z.string().min(1, 'Bank name is required'),
-  issueDate: z.string().min(1, 'Issue date is required'),
-  status: z.enum(['CANCELLED', 'PASS', 'REVERT', 'HOLD']),
   cheques: z
     .array(
       z.object({
@@ -37,7 +34,8 @@ const bulkChequeSchema = z.object({
             val => !isNaN(parseFloat(val)) && parseFloat(val) > 0,
             'Amount must be a positive number'
           ),
-        payeeName: z.string().min(1, 'Payee name is required'),
+        issueDate: z.string().min(1, 'Issue date is required'),
+        status: z.enum(['NEW', 'CANCELLED', 'PASS', 'REVERT', 'HOLD']),
       })
     )
     .min(1, 'At least one cheque is required'),
@@ -68,10 +66,7 @@ export function BulkChequeDialog({
     defaultValues: {
       departmentId: '',
       employeeId: '',
-      bankName: '',
-      issueDate: '',
-      status: 'HOLD',
-      cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
+      cheques: [{ chequeNo: '', amount: '', issueDate: '', status: 'NEW' }],
     },
   });
 
@@ -86,10 +81,7 @@ export function BulkChequeDialog({
       reset({
         departmentId: '',
         employeeId: '',
-        bankName: '',
-        issueDate: '',
-        status: 'HOLD',
-        cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
+        cheques: [{ chequeNo: '', amount: '', issueDate: '', status: 'NEW' }],
       });
       setSelectedDepartment(null);
       setSelectedEmployee(null);
@@ -116,7 +108,7 @@ export function BulkChequeDialog({
   };
 
   const addCheque = () => {
-    append({ chequeNo: '', amount: '', payeeName: '' });
+    append({ chequeNo: '', amount: '', issueDate: '', status: 'NEW' });
   };
 
   const removeCheque = index => {
@@ -130,7 +122,8 @@ export function BulkChequeDialog({
     append({
       chequeNo: `${chequeToDuplicate.chequeNo}_copy`,
       amount: chequeToDuplicate.amount,
-      payeeName: chequeToDuplicate.payeeName,
+      issueDate: chequeToDuplicate.issueDate,
+      status: chequeToDuplicate.status,
     });
   };
 
@@ -141,21 +134,19 @@ export function BulkChequeDialog({
         ...cheque,
         amount: parseFloat(cheque.amount),
         allocatedEmployeeId: data.employeeId,
-        bankName: data.bankName,
-        issueDate: data.issueDate,
-        status: data.status,
+        issueDate: cheque.issueDate,
+        status: cheque.status,
       })),
     };
     onSubmit(submitData);
 
     // Reset form after successful submission
     reset({
+      departmentId: '',
       employeeId: '',
-      bankName: '',
-      issueDate: '',
-      status: 'HOLD',
-      cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
+      cheques: [{ chequeNo: '', amount: '', issueDate: '', status: 'NEW' }],
     });
+    setSelectedDepartment(null);
     setSelectedEmployee(null);
   };
 
@@ -179,6 +170,7 @@ export function BulkChequeDialog({
     : [];
 
   const statusOptions = [
+    { value: 'NEW', label: 'New', icon: Plus },
     { value: 'HOLD', label: 'On Hold', icon: Calendar },
     { value: 'PASS', label: 'Passed', icon: CheckCircle },
     { value: 'REVERT', label: 'Reverted', icon: AlertCircle },
@@ -198,7 +190,7 @@ export function BulkChequeDialog({
           bankName: '',
           issueDate: '',
           status: 'HOLD',
-          cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
+          cheques: [{ chequeNo: '', amount: '', issueDate: '' }],
         });
         setSelectedEmployee(null);
         setShowPreview(false);
@@ -255,42 +247,6 @@ export function BulkChequeDialog({
           )}
         </FormSection>
 
-        {/* Common Details */}
-        <FormSection title="Common Details" description="These details will apply to all cheques">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FormField
-              label="Bank Name"
-              name="bankName"
-              type="text"
-              placeholder="Enter bank name"
-              register={register}
-              error={errors.bankName}
-              required={true}
-              icon={Building2}
-            />
-            <FormField
-              label="Issue Date"
-              name="issueDate"
-              type="date"
-              register={register}
-              error={errors.issueDate}
-              required={true}
-              icon={Calendar}
-            />
-            <FormField
-              label="Status"
-              name="status"
-              type="select"
-              placeholder="Select status"
-              control={control}
-              options={statusOptions}
-              error={errors.status}
-              required={true}
-              icon={CheckCircle}
-            />
-          </div>
-        </FormSection>
-
         {/* Cheques List */}
         <FormSection
           title="Cheque Details"
@@ -338,7 +294,7 @@ export function BulkChequeDialog({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <FormField
                     label="Cheque Number"
                     name={`cheques.${index}.chequeNo`}
@@ -360,14 +316,24 @@ export function BulkChequeDialog({
                     icon={DollarSign}
                   />
                   <FormField
-                    label="Payee Name"
-                    name={`cheques.${index}.payeeName`}
-                    type="text"
-                    placeholder="Enter payee name"
+                    label="Issue Date"
+                    name={`cheques.${index}.issueDate`}
+                    type="date"
                     register={register}
-                    error={errors.cheques?.[index]?.payeeName}
+                    error={errors.cheques?.[index]?.issueDate}
                     required={true}
-                    icon={User}
+                    icon={Calendar}
+                  />
+                  <FormField
+                    label="Status"
+                    name={`cheques.${index}.status`}
+                    type="select"
+                    placeholder="Select status"
+                    control={control}
+                    options={statusOptions}
+                    error={errors.cheques?.[index]?.status}
+                    required={true}
+                    icon={CheckCircle}
                   />
                 </div>
               </Card>
@@ -404,12 +370,6 @@ export function BulkChequeDialog({
               <span className="text-gray-600">Assigned Employee:</span>
               <span className="font-medium text-gray-900">
                 {selectedEmployee?.name || 'Not selected'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-600">Bank:</span>
-              <span className="font-medium text-gray-900">
-                {watchedValues.bankName || 'Not specified'}
               </span>
             </div>
           </div>

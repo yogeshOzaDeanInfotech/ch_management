@@ -43,6 +43,7 @@ import {
   CheckCircle,
   XCircle,
   RotateCcw,
+  Plus,
 } from 'lucide-react';
 
 const fetchDashboardStats = async filters => {
@@ -81,6 +82,7 @@ const fetchBanks = async () => {
 };
 
 const statusColors = {
+  NEW: '#3b82f6',
   CANCELLED: '#ef4444',
   PASS: '#22c55e',
   REVERT: '#f59e0b',
@@ -88,6 +90,7 @@ const statusColors = {
 };
 
 const statusLabels = {
+  NEW: 'New',
   CANCELLED: 'Cancelled',
   PASS: 'Passed',
   REVERT: 'Reverted',
@@ -95,6 +98,7 @@ const statusLabels = {
 };
 
 const statusIcons = {
+  NEW: Plus,
   CANCELLED: XCircle,
   PASS: CheckCircle,
   REVERT: RotateCcw,
@@ -413,27 +417,6 @@ export default function Dashboard() {
                       {Object.entries(statusLabels).map(([key, label]) => (
                         <SelectItem key={key} value={key}>
                           {label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Bank Filter */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Bank</label>
-                  <Select
-                    value={filters.bankName}
-                    onValueChange={value => handleFilterChange('bankName', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="All Banks" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Banks</SelectItem>
-                      {banks?.map(bank => (
-                        <SelectItem key={bank} value={bank}>
-                          {bank}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -761,8 +744,6 @@ export default function Dashboard() {
                   <TableRow>
                     <TableHead>Cheque No</TableHead>
                     <TableHead>Amount</TableHead>
-                    <TableHead>Payee</TableHead>
-                    <TableHead>Bank</TableHead>
                     <TableHead>Employee</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Service Provider</TableHead>
@@ -776,13 +757,6 @@ export default function Dashboard() {
                       <TableCell className="font-medium">{cheque.chequeNo}</TableCell>
                       <TableCell className="font-semibold">
                         {formatCurrency(cheque.amount)}
-                      </TableCell>
-                      <TableCell>{cheque.payeeName}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Banknote className="h-3 w-3 text-gray-500" />
-                          {cheque.bankName}
-                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">

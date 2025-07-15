@@ -158,13 +158,15 @@ After running the seed script, you can log in with:
 -   `id`: Unique identifier
 -   `chequeNo`: Unique cheque number
 -   `amount`: Cheque amount
--   `payeeName`: Recipient name
--   `bankName`: Bank name
 -   `issueDate`: Issue date
--   `status`: Enum (CANCELLED, PASS, REVERT, HOLD)
+-   `status`: Enum (NEW, CANCELLED, PASS, REVERT, HOLD)
 -   `allocatedEmployeeId`: Foreign key to Employee
+-   `serviceProviderId`: Foreign key to ServiceProvider (optional)
+-   `depositDate`: Date when cheque was deposited (optional)
+-   `rejectionReason`: Reason for rejection (optional)
+-   `additionalNotes`: Additional notes (optional)
 -   `imageUrl`: Optional cheque image
--   **Relations**: Belongs to Employee
+-   **Relations**: Belongs to Employee, optional ServiceProvider
 
 #### AuditLog
 

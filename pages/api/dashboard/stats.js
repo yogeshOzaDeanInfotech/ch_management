@@ -86,11 +86,6 @@ export default async function handler(req, res) {
       whereClause.status = status;
     }
 
-    // Bank filter
-    if (bankName && bankName !== 'all') {
-      whereClause.bankName = bankName;
-    }
-
     // Amount range filters
     if (minAmount || maxAmount) {
       whereClause.amount = {};
@@ -100,11 +95,7 @@ export default async function handler(req, res) {
 
     // Search term filter
     if (searchTerm) {
-      whereClause.OR = [
-        { chequeNo: { contains: searchTerm, mode: 'insensitive' } },
-        { payeeName: { contains: searchTerm, mode: 'insensitive' } },
-        { bankName: { contains: searchTerm, mode: 'insensitive' } },
-      ];
+      whereClause.OR = [{ chequeNo: { contains: searchTerm, mode: 'insensitive' } }];
     }
 
     // Get cheque statistics by status
