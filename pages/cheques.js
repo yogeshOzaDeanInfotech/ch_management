@@ -8,6 +8,7 @@ import ProtectedPage from '../components/layout/ProtectedPage';
 import DataTable from '../components/common/DataTable';
 import { FormDialog, ConfirmDialog } from '../components/forms/enhanced-dialog';
 import { FormField, FormSection } from '../components/forms/form-field';
+import { BulkChequeDialog } from '../components/forms/bulk-cheque-dialog';
 import { Badge } from '../components/ui/badge';
 import {
   Receipt,
@@ -114,6 +115,7 @@ export default function Cheques() {
   const [editingCheque, setEditingCheque] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [chequeToDelete, setChequeToDelete] = useState(null);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -257,6 +259,52 @@ export default function Cheques() {
       imageUrl: '',
     });
     setIsDialogOpen(true);
+  };
+
+  const handleBulkAdd = () => {
+    setEditingCheque(null);
+    reset({
+      chequeNo: '',
+      amount: '',
+      payeeName: '',
+      bankName: '',
+      issueDate: '',
+      status: 'HOLD',
+      allocatedEmployeeId: '',
+      imageUrl: '',
+    });
+    setBulkDialogOpen(true);
+  };
+
+  const handleBulkSubmit = data => {
+    // Create all cheques in parallel
+    const promises = data.cheques.map(cheque =>
+      createCheque({
+        ...cheque,
+        bankName: data.bankName,
+        issueDate: data.issueDate,
+        status: data.status,
+        allocatedEmployeeId: data.employeeId,
+      })
+    );
+
+    Promise.all(promises)
+      .then(() => {
+        queryClient.invalidateQueries(['cheques']);
+        queryClient.invalidateQueries(['dashboard-stats']);
+        setBulkDialogOpen(false);
+        reset();
+        toast.success(`✅ Successfully created ${data.cheques.length} cheques!`, {
+          position: 'top-right',
+          autoClose: 3000,
+        });
+      })
+      .catch(error => {
+        toast.error(`❌ Error creating cheques: ${error.message}`, {
+          position: 'top-right',
+          autoClose: 5000,
+        });
+      });
   };
 
   const handleRefresh = () => {
@@ -437,6 +485,7 @@ export default function Cheques() {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onAdd={handleAdd}
+            onBulkAdd={handleBulkAdd}
             onRefresh={handleRefresh}
             loading={isLoading}
             searchable={true}
@@ -583,6 +632,14 @@ export default function Cheques() {
               />
             </FormSection>
           </FormDialog>
+
+          <BulkChequeDialog
+            open={bulkDialogOpen}
+            onOpenChange={setBulkDialogOpen}
+            employees={employees}
+            onSubmit={handleBulkSubmit}
+            isLoading={createMutation.isLoading}
+          />
 
           <ConfirmDialog
             open={deleteDialogOpen}

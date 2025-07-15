@@ -47,7 +47,12 @@ export function FormField({
                             )}
                             <Select
                                 value={field.value}
-                                onValueChange={(val) => field.onChange(val)}
+                                onValueChange={(val) => {
+                                    field.onChange(val);
+                                    if (onChange) {
+                                        onChange(val);
+                                    }
+                                }}
                                 disabled={disabled}
                             >
                                 <SelectTrigger
