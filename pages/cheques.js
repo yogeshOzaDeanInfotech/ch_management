@@ -293,7 +293,17 @@ export default function Cheques() {
         queryClient.invalidateQueries(['cheques']);
         queryClient.invalidateQueries(['dashboard-stats']);
         setBulkDialogOpen(false);
-        reset();
+        // Reset the main form as well
+        reset({
+          chequeNo: '',
+          amount: '',
+          payeeName: '',
+          bankName: '',
+          issueDate: '',
+          status: 'HOLD',
+          allocatedEmployeeId: '',
+          imageUrl: '',
+        });
         toast.success(`✅ Successfully created ${data.cheques.length} cheques!`, {
           position: 'top-right',
           autoClose: 3000,

@@ -25,21 +25,24 @@ const bulkChequeSchema = z.object({
   bankName: z.string().min(1, 'Bank name is required'),
   issueDate: z.string().min(1, 'Issue date is required'),
   status: z.enum(['CANCELLED', 'PASS', 'REVERT', 'HOLD']),
-  cheques: z.array(z.object({
-    chequeNo: z.string().min(1, 'Cheque number is required'),
-    amount: z.string().min(1, 'Amount is required')
-      .refine(val => !isNaN(parseFloat(val)) && parseFloat(val) > 0, 'Amount must be a positive number'),
-    payeeName: z.string().min(1, 'Payee name is required'),
-  })).min(1, 'At least one cheque is required'),
+  cheques: z
+    .array(
+      z.object({
+        chequeNo: z.string().min(1, 'Cheque number is required'),
+        amount: z
+          .string()
+          .min(1, 'Amount is required')
+          .refine(
+            val => !isNaN(parseFloat(val)) && parseFloat(val) > 0,
+            'Amount must be a positive number'
+          ),
+        payeeName: z.string().min(1, 'Payee name is required'),
+      })
+    )
+    .min(1, 'At least one cheque is required'),
 });
 
-export function BulkChequeDialog({
-  open,
-  onOpenChange,
-  employees,
-  onSubmit,
-  isLoading,
-}) {
+export function BulkChequeDialog({ open, onOpenChange, employees, onSubmit, isLoading }) {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -67,12 +70,26 @@ export function BulkChequeDialog({
     name: 'cheques',
   });
 
-  const watchedValues = watch();
-  const totalAmount = watchedValues.cheques?.reduce((sum, cheque) => 
-    sum + (parseFloat(cheque.amount) || 0), 0
-  ) || 0;
+  // Reset form when dialog opens/closes
+  React.useEffect(() => {
+    if (!open) {
+      reset({
+        employeeId: '',
+        bankName: '',
+        issueDate: '',
+        status: 'HOLD',
+        cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
+      });
+      setSelectedEmployee(null);
+      setShowPreview(false);
+    }
+  }, [open, reset]);
 
-  const handleEmployeeChange = (employeeId) => {
+  const watchedValues = watch();
+  const totalAmount =
+    watchedValues.cheques?.reduce((sum, cheque) => sum + (parseFloat(cheque.amount) || 0), 0) || 0;
+
+  const handleEmployeeChange = employeeId => {
     const employee = employees?.find(emp => emp.id === employeeId);
     setSelectedEmployee(employee);
     setValue('employeeId', employeeId);
@@ -82,13 +99,13 @@ export function BulkChequeDialog({
     append({ chequeNo: '', amount: '', payeeName: '' });
   };
 
-  const removeCheque = (index) => {
+  const removeCheque = index => {
     if (fields.length > 1) {
       remove(index);
     }
   };
 
-  const duplicateCheque = (index) => {
+  const duplicateCheque = index => {
     const chequeToDuplicate = watchedValues.cheques[index];
     append({
       chequeNo: `${chequeToDuplicate.chequeNo}_copy`,
@@ -97,7 +114,7 @@ export function BulkChequeDialog({
     });
   };
 
-  const handleFormSubmit = (data) => {
+  const handleFormSubmit = data => {
     const submitData = {
       ...data,
       cheques: data.cheques.map(cheque => ({
@@ -110,14 +127,25 @@ export function BulkChequeDialog({
       })),
     };
     onSubmit(submitData);
+
+    // Reset form after successful submission
+    reset({
+      employeeId: '',
+      bankName: '',
+      issueDate: '',
+      status: 'HOLD',
+      cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
+    });
+    setSelectedEmployee(null);
   };
 
-  const employeeOptions = employees?.map((emp) => ({
-    value: emp.id,
-    label: emp.name,
-    description: emp.department?.name || 'No Department',
-    icon: User,
-  })) || [];
+  const employeeOptions =
+    employees?.map(emp => ({
+      value: emp.id,
+      label: emp.name,
+      description: emp.department?.name || 'No Department',
+      icon: User,
+    })) || [];
 
   const statusOptions = [
     { value: 'HOLD', label: 'On Hold', icon: Calendar },
@@ -134,7 +162,13 @@ export function BulkChequeDialog({
       description="Create multiple cheques for a specific employee efficiently"
       onSubmit={handleSubmit(handleFormSubmit)}
       onCancel={() => {
-        reset();
+        reset({
+          employeeId: '',
+          bankName: '',
+          issueDate: '',
+          status: 'HOLD',
+          cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
+        });
         setSelectedEmployee(null);
         setShowPreview(false);
       }}
@@ -166,9 +200,7 @@ export function BulkChequeDialog({
                 <div className="flex items-center gap-3">
                   <User className="h-5 w-5 text-blue-600" />
                   <div>
-                    <div className="font-medium text-blue-900">
-                      {selectedEmployee.name}
-                    </div>
+                    <div className="font-medium text-blue-900">{selectedEmployee.name}</div>
                     <div className="text-sm text-blue-700">
                       {selectedEmployee.department?.name || 'No Department'}
                     </div>
@@ -180,10 +212,7 @@ export function BulkChequeDialog({
         </FormSection>
 
         {/* Common Details */}
-        <FormSection
-          title="Common Details"
-          description="These details will apply to all cheques"
-        >
+        <FormSection title="Common Details" description="These details will apply to all cheques">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <FormField
               label="Bank Name"
@@ -225,7 +254,10 @@ export function BulkChequeDialog({
         >
           <div className="space-y-4">
             {fields.map((field, index) => (
-              <Card key={field.id} className="p-4 border-2 border-gray-100 hover:border-blue-200 transition-colors">
+              <Card
+                key={field.id}
+                className="p-4 border-2 border-gray-100 hover:border-blue-200 transition-colors"
+              >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
@@ -261,7 +293,7 @@ export function BulkChequeDialog({
                     )}
                   </div>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <FormField
                     label="Cheque Number"
@@ -296,7 +328,7 @@ export function BulkChequeDialog({
                 </div>
               </Card>
             ))}
-            
+
             <Button
               type="button"
               variant="outline"
@@ -310,10 +342,7 @@ export function BulkChequeDialog({
         </FormSection>
 
         {/* Summary */}
-        <FormSection
-          title="Summary"
-          description="Review the details before creating"
-        >
+        <FormSection title="Summary" description="Review the details before creating">
           <div className="bg-gray-50 rounded-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-gray-600">Total Cheques:</span>
@@ -344,4 +373,4 @@ export function BulkChequeDialog({
       </div>
     </FormDialog>
   );
-} 
+}
