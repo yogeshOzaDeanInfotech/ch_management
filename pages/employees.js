@@ -31,8 +31,9 @@ import {
   UserCheck,
   Upload,
   AlertCircle,
+  IndianRupee,
 } from 'lucide-react';
-import { formatDate } from '../lib/utils';
+import { formatDate, formatCurrency } from '../lib/utils';
 
 const employeeSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -461,6 +462,21 @@ export default function Employees() {
       ),
     },
     {
+      header: 'CTC',
+      key: 'offerCtc',
+      render: employee => (
+        <div className="flex items-center gap-2">
+          <IndianRupee className="h-4 w-4 text-gray-500" />
+          <div>
+            <div className="font-medium text-gray-900">
+              {employee.offerCtc ? formatCurrency(employee.offerCtc) : 'Not specified'}
+            </div>
+            {employee.offerCtc && <div className="text-xs text-gray-500">Annual</div>}
+          </div>
+        </div>
+      ),
+    },
+    {
       header: 'Join Date',
       key: 'doj',
       render: employee => (
@@ -553,8 +569,13 @@ export default function Employees() {
           size="lg"
           formMethods={formMethods}
         >
-          <FormSection title="Personal Information" description="Basic personal details">
-            <div className="space-y-4">
+          {/* Section 1: Profile & Basic Information */}
+          <FormSection
+            title="👤 Profile & Basic Information"
+            description="Employee's personal details and contact information"
+          >
+            <div className="space-y-6">
+              {/* Profile Picture */}
               <AvatarUpload
                 value={watch('avatarUrl')}
                 onChange={url => setValue('avatarUrl', url)}
@@ -563,6 +584,7 @@ export default function Employees() {
                 loading={uploading}
               />
 
+              {/* Basic Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   label="Full Name"
@@ -571,6 +593,7 @@ export default function Employees() {
                   register={register}
                   control={control}
                   error={errors.name}
+                  required={true}
                 />
 
                 <FormField
@@ -581,39 +604,35 @@ export default function Employees() {
                   control={control}
                   error={errors.email}
                 />
+              </div>
 
+              {/* Contact Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   label="Mobile Number"
                   name="mobile"
-                  description="Contact number"
+                  description="Primary contact number"
                   register={register}
                   control={control}
                   error={errors.mobile}
                 />
 
                 <FormField
-                  label="Offer CTC"
-                  name="offerCtc"
-                  description="Cost to Company (in ₹)"
-                  type="number"
-                  register={register}
-                  control={control}
-                  error={errors.offerCtc}
-                />
-
-                <FormField
                   label="Alternative Contact"
                   name="contact"
-                  description="Alternative contact number"
+                  description="Secondary contact number"
                   register={register}
                   control={control}
                   error={errors.contact}
                 />
+              </div>
 
+              {/* Guardian Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   label="Guardian Name"
                   name="guardianName"
-                  description="Name of guardian"
+                  description="Name of guardian or emergency contact"
                   register={register}
                   control={control}
                   error={errors.guardianName}
@@ -622,18 +641,109 @@ export default function Employees() {
             </div>
           </FormSection>
 
-          <FormSection title="Permanent Address" description="Address and postal details">
-            <div className="grid gap-4">
-              <FormField
-                label="Address"
-                name="address"
-                description="Complete residential address"
-                type="textarea"
-                register={register}
-                control={control}
-                error={errors.address}
-              />
+          {/* Section 2: Employment Details */}
+          <FormSection
+            title="💼 Employment Details"
+            description="Job position, department, and compensation information"
+          >
+            <div className="space-y-6">
+              {/* Job Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  label="Department"
+                  name="departmentId"
+                  description="Select employee's department"
+                  type="select"
+                  register={register}
+                  control={control}
+                  error={errors.departmentId}
+                  options={departmentOptions}
+                  required={true}
+                />
 
+                <FormField
+                  label="Position/Designation"
+                  name="post"
+                  description="Current job position or designation"
+                  register={register}
+                  control={control}
+                  error={errors.post}
+                />
+              </div>
+
+              {/* Joining & Qualification */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  label="Date of Joining"
+                  name="doj"
+                  description="When the employee started working"
+                  type="date"
+                  register={register}
+                  control={control}
+                  error={errors.doj}
+                />
+
+                <FormField
+                  label="Qualification"
+                  name="qualification"
+                  description="Highest educational qualification"
+                  register={register}
+                  control={control}
+                  error={errors.qualification}
+                />
+              </div>
+
+              {/* Compensation */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  label="Cost to Company (CTC)"
+                  name="offerCtc"
+                  description="Annual cost to company in Indian Rupees"
+                  type="currency"
+                  control={control}
+                  error={errors.offerCtc}
+                  placeholder="Enter amount"
+                  icon={IndianRupee}
+                />
+              </div>
+
+              {/* Skills */}
+              <div className="grid grid-cols-1 gap-4">
+                <FormField
+                  label="Skills & Expertise"
+                  name="skills"
+                  description="List employee's skills, certifications, and areas of expertise"
+                  type="textarea"
+                  register={register}
+                  control={control}
+                  error={errors.skills}
+                  placeholder="e.g., JavaScript, React, Project Management, etc."
+                />
+              </div>
+            </div>
+          </FormSection>
+
+          {/* Section 3: Address & Location */}
+          <FormSection
+            title="📍 Address & Location"
+            description="Residential address and location details"
+          >
+            <div className="space-y-6">
+              {/* Address */}
+              <div className="grid grid-cols-1 gap-4">
+                <FormField
+                  label="Complete Address"
+                  name="address"
+                  description="Full residential address"
+                  type="textarea"
+                  register={register}
+                  control={control}
+                  error={errors.address}
+                  placeholder="Enter complete residential address"
+                />
+              </div>
+
+              {/* Postal & References */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   label="Postal Code"
@@ -647,7 +757,7 @@ export default function Employees() {
                 <FormField
                   label="References"
                   name="references"
-                  description="Reference contacts"
+                  description="Professional or personal references"
                   register={register}
                   control={control}
                   error={errors.references}
@@ -656,89 +766,42 @@ export default function Employees() {
             </div>
           </FormSection>
 
-          <FormSection title="Employment Details" description="Job and professional information">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                label="Department"
-                name="departmentId"
-                description="Select department"
-                type="select"
-                register={register}
-                control={control}
-                error={errors.departmentId}
-                options={departmentOptions}
-              />
-
-              <FormField
-                label="Position"
-                name="post"
-                description="Current job position"
-                register={register}
-                control={control}
-                error={errors.post}
-              />
-
-              <FormField
-                label="Date of Joining"
-                name="doj"
-                description="When the employee started"
-                type="date"
-                register={register}
-                control={control}
-                error={errors.doj}
-              />
-
-              <FormField
-                label="Qualification"
-                name="qualification"
-                description="Highest educational qualification"
-                register={register}
-                control={control}
-                error={errors.qualification}
-              />
-
-              <div className="md:col-span-2">
-                <FormField
-                  label="Skills"
-                  name="skills"
-                  description="Skills and expertise"
-                  type="textarea"
-                  register={register}
-                  control={control}
-                  error={errors.skills}
-                />
-              </div>
-            </div>
-          </FormSection>
-
-          <FormSection title="Documents" description="ID proofs and documents">
-            <div className="space-y-4">
+          {/* Section 4: Identity Documents */}
+          <FormSection
+            title="🆔 Identity Documents"
+            description="Government ID proofs and official documents"
+          >
+            <div className="space-y-6">
+              {/* ID Numbers */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   label="Aadhaar Number"
                   name="aadhar"
-                  description="Enter Aadhaar card number"
+                  description="12-digit Aadhaar card number"
                   register={register}
                   control={control}
                   error={errors.aadhar}
+                  placeholder="XXXX XXXX XXXX"
                 />
 
                 <FormField
                   label="PAN Number"
                   name="pan"
-                  description="Enter PAN card number"
+                  description="10-character PAN card number"
                   register={register}
                   control={control}
                   error={errors.pan}
+                  placeholder="ABCDE1234F"
                 />
               </div>
 
+              {/* Document Uploads */}
               <div className="space-y-4">
                 <DocumentUpload
                   value={watch('aadharFileUrl')}
                   onChange={url => setValue('aadharFileUrl', url)}
                   label="Aadhaar Card Document"
-                  description="Upload Aadhaar card (PDF, JPG, PNG)"
+                  description="Upload Aadhaar card (PDF, JPG, PNG) - Max 5MB"
                   accept=".pdf,.jpg,.jpeg,.png"
                   maxSize={5}
                   loading={uploading}
@@ -748,7 +811,7 @@ export default function Employees() {
                   value={watch('panFileUrl')}
                   onChange={url => setValue('panFileUrl', url)}
                   label="PAN Card Document"
-                  description="Upload PAN card (PDF, JPG, PNG)"
+                  description="Upload PAN card (PDF, JPG, PNG) - Max 5MB"
                   accept=".pdf,.jpg,.jpeg,.png"
                   maxSize={5}
                   loading={uploading}
@@ -758,7 +821,7 @@ export default function Employees() {
                   value={otherFiles}
                   onChange={setOtherFiles}
                   label="Other Documents"
-                  description="Upload additional documents (ID proofs, certificates, etc.)"
+                  description="Upload additional documents (certificates, experience letters, etc.) - Max 5MB each"
                   maxSize={5}
                 />
 
