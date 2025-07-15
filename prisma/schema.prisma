@@ -39,8 +39,8 @@ model Employee {
   email         String?   @unique
   doj           DateTime?
   skills        String?
-  aadhar        String?   @unique
-  pan           String?   @unique
+  aadhar        String?
+  pan           String?
   offerCtc      Float?
   qualification String?
   avatarUrl     String?

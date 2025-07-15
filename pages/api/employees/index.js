@@ -111,15 +111,66 @@ export default async function handler(req, res) {
           departmentId,
         };
 
-        // Only include unique fields if they have values
-        if (email && email.trim()) {
+        // Only include unique fields if they have non-empty string values
+        if (email && typeof email === 'string' && email.trim()) {
           employeeData.email = email.trim();
         }
-        if (aadhar && aadhar.trim()) {
+        if (aadhar && typeof aadhar === 'string' && aadhar.trim()) {
           employeeData.aadhar = aadhar.trim();
         }
-        if (pan && pan.trim()) {
+        if (pan && typeof pan === 'string' && pan.trim()) {
           employeeData.pan = pan.trim();
+        }
+
+        // Check for duplicates manually
+        const duplicateChecks = [];
+
+        if (employeeData.email) {
+          duplicateChecks.push(
+            prisma.employee.findFirst({
+              where: { email: employeeData.email },
+            })
+          );
+        }
+
+        if (employeeData.aadhar) {
+          duplicateChecks.push(
+            prisma.employee.findFirst({
+              where: { aadhar: employeeData.aadhar },
+            })
+          );
+        }
+
+        if (employeeData.pan) {
+          duplicateChecks.push(
+            prisma.employee.findFirst({
+              where: { pan: employeeData.pan },
+            })
+          );
+        }
+
+        const duplicates = await Promise.all(duplicateChecks);
+
+        for (let i = 0; i < duplicates.length; i++) {
+          if (duplicates[i]) {
+            if (employeeData.email && duplicates[i].email === employeeData.email) {
+              return res.status(400).json({
+                error: 'Employee with this email already exists. Please use a different email.',
+              });
+            }
+            if (employeeData.aadhar && duplicates[i].aadhar === employeeData.aadhar) {
+              return res.status(400).json({
+                error:
+                  'Employee with this Aadhaar number already exists. Please use a different Aadhaar number.',
+              });
+            }
+            if (employeeData.pan && duplicates[i].pan === employeeData.pan) {
+              return res.status(400).json({
+                error:
+                  'Employee with this PAN number already exists. Please use a different PAN number.',
+              });
+            }
+          }
         }
 
         const employee = await prisma.employee.create({
@@ -149,25 +200,7 @@ export default async function handler(req, res) {
         res.status(201).json(employee);
       } catch (error) {
         console.error('Error creating employee:', error, 'code:', error.code, 'meta:', error.meta);
-        if (error.code === 'P2002') {
-          // Determine which field caused the unique constraint violation
-          let fieldName = 'unknown field';
-          if (error.meta?.target) {
-            const target = error.meta.target;
-            if (target.includes('email')) {
-              fieldName = 'email';
-            } else if (target.includes('aadhar')) {
-              fieldName = 'Aadhaar number';
-            } else if (target.includes('pan')) {
-              fieldName = 'PAN number';
-            }
-          }
-          res.status(400).json({
-            error: `Employee with this ${fieldName} already exists. Please use a different ${fieldName}.`,
-          });
-        } else {
-          res.status(500).json({ error: 'Internal server error' });
-        }
+        res.status(500).json({ error: 'Internal server error' });
       }
       break;
 

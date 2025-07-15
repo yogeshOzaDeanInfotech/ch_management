@@ -253,7 +253,14 @@ export default function Employees() {
           if (key === 'offerCtc') {
             return [key, value === '' ? null : parseFloat(value)];
           }
+          // For unique fields (email, aadhar, pan), exclude them if they're empty
+          if (['email', 'aadhar', 'pan'].includes(key)) {
+            return [key, value === '' ? undefined : value];
+          }
           return [key, value === '' ? null : value];
+        }).filter(([key, value]) => {
+          // Remove undefined values (which will be excluded from the request)
+          return value !== undefined;
         })
       ),
       otherFiles: otherFiles,
