@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 
 const bulkChequeSchema = z.object({
+  departmentId: z.string().min(1, 'Department is required'),
   employeeId: z.string().min(1, 'Employee is required'),
   bankName: z.string().min(1, 'Bank name is required'),
   issueDate: z.string().min(1, 'Issue date is required'),
@@ -42,7 +43,15 @@ const bulkChequeSchema = z.object({
     .min(1, 'At least one cheque is required'),
 });
 
-export function BulkChequeDialog({ open, onOpenChange, employees, onSubmit, isLoading }) {
+export function BulkChequeDialog({
+  open,
+  onOpenChange,
+  employees,
+  departments,
+  onSubmit,
+  isLoading,
+}) {
+  const [selectedDepartment, setSelectedDepartment] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -57,6 +66,7 @@ export function BulkChequeDialog({ open, onOpenChange, employees, onSubmit, isLo
   } = useForm({
     resolver: zodResolver(bulkChequeSchema),
     defaultValues: {
+      departmentId: '',
       employeeId: '',
       bankName: '',
       issueDate: '',
@@ -74,12 +84,14 @@ export function BulkChequeDialog({ open, onOpenChange, employees, onSubmit, isLo
   React.useEffect(() => {
     if (!open) {
       reset({
+        departmentId: '',
         employeeId: '',
         bankName: '',
         issueDate: '',
         status: 'HOLD',
         cheques: [{ chequeNo: '', amount: '', payeeName: '' }],
       });
+      setSelectedDepartment(null);
       setSelectedEmployee(null);
       setShowPreview(false);
     }
@@ -88,6 +100,14 @@ export function BulkChequeDialog({ open, onOpenChange, employees, onSubmit, isLo
   const watchedValues = watch();
   const totalAmount =
     watchedValues.cheques?.reduce((sum, cheque) => sum + (parseFloat(cheque.amount) || 0), 0) || 0;
+
+  const handleDepartmentChange = departmentId => {
+    setSelectedDepartment(departmentId);
+    setValue('departmentId', departmentId);
+    // Reset employee selection when department changes
+    setValue('employeeId', '');
+    setSelectedEmployee(null);
+  };
 
   const handleEmployeeChange = employeeId => {
     const employee = employees?.find(emp => emp.id === employeeId);
@@ -139,13 +159,24 @@ export function BulkChequeDialog({ open, onOpenChange, employees, onSubmit, isLo
     setSelectedEmployee(null);
   };
 
-  const employeeOptions =
-    employees?.map(emp => ({
-      value: emp.id,
-      label: emp.name,
-      description: emp.department?.name || 'No Department',
-      icon: User,
+  const departmentOptions =
+    departments?.map(dept => ({
+      value: dept.id,
+      label: dept.name,
+      description: `${dept.employees?.length || 0} employees`,
+      icon: Building2,
     })) || [];
+
+  const employeeOptions = selectedDepartment
+    ? employees
+        ?.filter(emp => emp.departmentId === selectedDepartment)
+        .map(emp => ({
+          value: emp.id,
+          label: emp.name,
+          description: emp.department?.name || 'No Department',
+          icon: User,
+        })) || []
+    : [];
 
   const statusOptions = [
     { value: 'HOLD', label: 'On Hold', icon: Calendar },
@@ -177,38 +208,51 @@ export function BulkChequeDialog({ open, onOpenChange, employees, onSubmit, isLo
       size="xl"
     >
       <div className="space-y-6">
-        {/* Employee Selection */}
+        {/* Department and Employee Selection */}
         <FormSection
-          title="Employee Assignment"
-          description="Select the employee who will be responsible for all cheques"
+          title="Department & Employee Assignment"
+          description="First select a department, then choose an employee from that department"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              label="Department"
+              name="departmentId"
+              type="select"
+              placeholder="Select department"
+              control={control}
+              options={departmentOptions}
+              error={errors.departmentId}
+              required={true}
+              icon={Building2}
+              onChange={handleDepartmentChange}
+            />
             <FormField
               label="Assigned Employee"
               name="employeeId"
               type="select"
-              placeholder="Select employee"
+              placeholder={selectedDepartment ? 'Select employee' : 'Select department first'}
               control={control}
               options={employeeOptions}
               error={errors.employeeId}
               required={true}
               icon={User}
               onChange={handleEmployeeChange}
+              disabled={!selectedDepartment}
             />
-            {selectedEmployee && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <div className="flex items-center gap-3">
-                  <User className="h-5 w-5 text-blue-600" />
-                  <div>
-                    <div className="font-medium text-blue-900">{selectedEmployee.name}</div>
-                    <div className="text-sm text-blue-700">
-                      {selectedEmployee.department?.name || 'No Department'}
-                    </div>
+          </div>
+          {selectedEmployee && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+              <div className="flex items-center gap-3">
+                <User className="h-5 w-5 text-blue-600" />
+                <div>
+                  <div className="font-medium text-blue-900">{selectedEmployee.name}</div>
+                  <div className="text-sm text-blue-700">
+                    {selectedEmployee.department?.name || 'No Department'}
                   </div>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </FormSection>
 
         {/* Common Details */}

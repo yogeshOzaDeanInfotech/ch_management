@@ -41,7 +41,7 @@ model Employee {
   skills        String?
   aadhar        String?   @unique
   pan           String?   @unique
-  dob           DateTime?
+  offerCtc      Float?
   qualification String?
   avatarUrl     String?
   aadharFileUrl String?
@@ -79,13 +79,30 @@ model Cheque {
   issueDate           DateTime
   status              ChequeStatus @default(HOLD)
   allocatedEmployeeId String       @db.ObjectId
+  serviceProviderId   String?      @db.ObjectId
+  depositDate         DateTime?
+  rejectionReason     String?
   imageUrl            String?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
   allocatedEmployee Employee @relation(fields: [allocatedEmployeeId], references: [id], onDelete: Cascade)
+  serviceProvider   ServiceProvider? @relation(fields: [serviceProviderId], references: [id], onDelete: SetNull)
 
   @@map("cheques")
+}
+
+model ServiceProvider {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  description String?
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  cheques Cheque[]
+
+  @@map("service_providers")
 }
 
 model AuditLog {

@@ -205,6 +205,12 @@ export default async function handler(req, res) {
             },
           },
         },
+        serviceProvider: {
+          select: {
+            name: true,
+            description: true,
+          },
+        },
       },
       orderBy: {
         createdAt: 'desc',
@@ -236,6 +242,41 @@ export default async function handler(req, res) {
           },
         },
       },
+    });
+
+    // Get service provider statistics
+    const serviceProviderStats = await prisma.serviceProvider.findMany({
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        cheques: {
+          where: whereClause,
+          select: {
+            id: true,
+            amount: true,
+            status: true,
+          },
+        },
+      },
+    });
+
+    const serviceProviderData = serviceProviderStats.map(provider => {
+      const totalCheques = provider.cheques.length;
+      const totalAmount = provider.cheques.reduce((sum, cheque) => sum + cheque.amount, 0);
+      const statusCounts = provider.cheques.reduce((acc, cheque) => {
+        acc[cheque.status] = (acc[cheque.status] || 0) + 1;
+        return acc;
+      }, {});
+
+      return {
+        id: provider.id,
+        name: provider.name,
+        description: provider.description,
+        totalCheques,
+        totalAmount,
+        statusCounts,
+      };
     });
 
     const employeeData = employeeStats.map(emp => {
@@ -272,6 +313,7 @@ export default async function handler(req, res) {
       })),
       departmentStats: departmentData,
       employeeStats: employeeData,
+      serviceProviderStats: serviceProviderData,
       trendData: trendData.map(item => ({
         date: item.issueDate.toISOString().split('T')[0],
         count: item._count.id,

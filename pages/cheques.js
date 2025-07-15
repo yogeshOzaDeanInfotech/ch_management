@@ -24,6 +24,7 @@ import {
   RefreshCw,
   Image,
   CreditCard,
+  AlertCircle,
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
 
@@ -41,6 +42,9 @@ const chequeSchema = z.object({
   issueDate: z.string().min(1, 'Issue date is required'),
   status: z.enum(['CANCELLED', 'PASS', 'REVERT', 'HOLD']),
   allocatedEmployeeId: z.string().min(1, 'Employee is required'),
+  serviceProviderId: z.string().optional(),
+  depositDate: z.string().optional(),
+  rejectionReason: z.string().optional(),
   imageUrl: z.string().optional(),
 });
 
@@ -133,6 +137,24 @@ export default function Cheques() {
     queryFn: fetchEmployees,
   });
 
+  const { data: departments } = useQuery({
+    queryKey: ['departments'],
+    queryFn: async () => {
+      const response = await fetch('/api/departments');
+      if (!response.ok) throw new Error('Failed to fetch departments');
+      return response.json();
+    },
+  });
+
+  const { data: serviceProviders } = useQuery({
+    queryKey: ['service-providers'],
+    queryFn: async () => {
+      const response = await fetch('/api/service-providers');
+      if (!response.ok) throw new Error('Failed to fetch service providers');
+      return response.json();
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: createCheque,
     onSuccess: () => {
@@ -210,11 +232,15 @@ export default function Cheques() {
   const watchedStatus = watch('status');
   const watchedChequeNo = watch('chequeNo');
   const watchedAmount = watch('amount');
+  const watchedServiceProviderId = watch('serviceProviderId');
 
   const onSubmit = data => {
     const submitData = {
       ...data,
       amount: parseFloat(data.amount),
+      serviceProviderId: data.serviceProviderId || null,
+      depositDate: data.depositDate || null,
+      rejectionReason: data.rejectionReason || null,
       imageUrl: data.imageUrl || null,
     };
 
@@ -235,6 +261,11 @@ export default function Cheques() {
       issueDate: cheque.issueDate ? new Date(cheque.issueDate).toISOString().split('T')[0] : '',
       status: cheque.status || 'HOLD',
       allocatedEmployeeId: cheque.allocatedEmployeeId || '',
+      serviceProviderId: cheque.serviceProviderId || '',
+      depositDate: cheque.depositDate
+        ? new Date(cheque.depositDate).toISOString().split('T')[0]
+        : '',
+      rejectionReason: cheque.rejectionReason || '',
       imageUrl: cheque.imageUrl || '',
     };
     reset(formData);
@@ -256,6 +287,9 @@ export default function Cheques() {
       issueDate: '',
       status: 'HOLD',
       allocatedEmployeeId: '',
+      serviceProviderId: '',
+      depositDate: '',
+      rejectionReason: '',
       imageUrl: '',
     });
     setIsDialogOpen(true);
@@ -381,6 +415,23 @@ export default function Cheques() {
       ),
     },
     {
+      header: 'Service Provider',
+      key: 'serviceProvider',
+      render: cheque => (
+        <div className="flex items-center gap-2">
+          <Building2 className="h-4 w-4 text-gray-500" />
+          <div>
+            <div className="font-medium text-gray-900">
+              {cheque.serviceProvider?.name || 'Not Assigned'}
+            </div>
+            <div className="text-sm text-gray-500">
+              {cheque.serviceProvider?.description || 'No description'}
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
       header: 'Status',
       key: 'status',
       render: cheque => {
@@ -461,6 +512,14 @@ export default function Cheques() {
       label: emp.name,
       description: emp.department?.name || 'No Department',
       icon: User,
+    })) || [];
+
+  const serviceProviderOptions =
+    serviceProviders?.map(provider => ({
+      value: provider.id,
+      label: provider.name,
+      description: provider.description || 'No description',
+      icon: Building2,
     })) || [];
 
   // Group employees by department
@@ -627,6 +686,49 @@ export default function Cheques() {
             </FormSection>
 
             <FormSection
+              title="Service Provider & Additional Details"
+              description="Service provider assignment and additional information"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  label="Service Provider"
+                  name="serviceProviderId"
+                  type="select"
+                  placeholder="Select service provider (optional)"
+                  control={control}
+                  options={serviceProviderOptions}
+                  error={errors.serviceProviderId}
+                  icon={Building2}
+                  description="Choose the service provider for this cheque"
+                />
+                <FormField
+                  label="Deposit Date"
+                  name="depositDate"
+                  type="date"
+                  register={register}
+                  error={errors.depositDate}
+                  icon={Calendar}
+                  description="Date when cheque was deposited (optional)"
+                />
+              </div>
+              {watchedStatus === 'REVERT' && (
+                <div className="mt-4">
+                  <FormField
+                    label="Rejection Reason"
+                    name="rejectionReason"
+                    type="textarea"
+                    placeholder="Enter rejection reason"
+                    register={register}
+                    error={errors.rejectionReason}
+                    icon={AlertCircle}
+                    description="Reason for cheque rejection (required when status is Reverted)"
+                    required={watchedStatus === 'REVERT'}
+                  />
+                </div>
+              )}
+            </FormSection>
+
+            <FormSection
               title="Additional Information"
               description="Optional details and attachments"
             >
@@ -647,6 +749,7 @@ export default function Cheques() {
             open={bulkDialogOpen}
             onOpenChange={setBulkDialogOpen}
             employees={employees}
+            departments={departments}
             onSubmit={handleBulkSubmit}
             isLoading={createMutation.isLoading}
           />

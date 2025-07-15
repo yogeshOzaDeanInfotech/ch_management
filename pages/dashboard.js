@@ -683,6 +683,52 @@ export default function Dashboard() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Service Provider Performance */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Service Provider Performance</CardTitle>
+                <CardDescription>Top service providers by cheque count</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {stats?.serviceProviderStats
+                    ?.sort((a, b) => b.totalCheques - a.totalCheques)
+                    .slice(0, 5)
+                    .map((provider, index) => (
+                      <div key={provider.id} className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
+                            <span className="text-sm font-bold text-indigo-600">{index + 1}</span>
+                          </div>
+                          <div>
+                            <p className="font-medium">{provider.name}</p>
+                            <p className="text-sm text-gray-500">{provider.totalCheques} cheques</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-semibold">{formatCurrency(provider.totalAmount)}</p>
+                          <p className="text-sm text-gray-500">
+                            {provider.totalCheques > 0
+                              ? formatCurrency(provider.totalAmount / provider.totalCheques)
+                              : formatCurrency(0)}{' '}
+                            avg
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  {(!stats?.serviceProviderStats || stats.serviceProviderStats.length === 0) && (
+                    <div className="text-center py-8 text-gray-500">
+                      <Building2 className="h-12 w-12 mx-auto mb-2 text-gray-300" />
+                      <p>No service providers found</p>
+                      <p className="text-sm">
+                        Service providers will appear here once assigned to cheques
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
 
@@ -719,6 +765,7 @@ export default function Dashboard() {
                     <TableHead>Bank</TableHead>
                     <TableHead>Employee</TableHead>
                     <TableHead>Department</TableHead>
+                    <TableHead>Service Provider</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Issue Date</TableHead>
                   </TableRow>
@@ -747,6 +794,12 @@ export default function Dashboard() {
                         <div className="flex items-center gap-2">
                           <Building2 className="h-3 w-3 text-gray-500" />
                           {cheque.allocatedEmployee?.department?.name}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-3 w-3 text-gray-500" />
+                          {cheque.serviceProvider?.name || 'Not Assigned'}
                         </div>
                       </TableCell>
                       <TableCell>{getStatusBadge(cheque.status)}</TableCell>
