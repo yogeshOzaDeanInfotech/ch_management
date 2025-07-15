@@ -16,7 +16,7 @@ import {
   Trash2,
   RefreshCw,
 } from 'lucide-react';
-import { formatDate } from '../lib/utils';
+import { formatDateTime } from '../lib/utils';
 
 const fetchActivityLogs = async () => {
   const response = await fetch('/api/activity-logs');
@@ -169,7 +169,7 @@ export default function ActivityLogs() {
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-gray-500" />
           <div>
-            <div className="text-sm font-medium text-gray-900">{formatDate(log.timestamp)}</div>
+            <div className="text-sm font-medium text-gray-900">{formatDateTime(log.timestamp)}</div>
             <div className="text-xs text-gray-500">
               {Math.floor((new Date() - new Date(log.timestamp)) / (1000 * 60 * 60 * 24))} days ago
             </div>
