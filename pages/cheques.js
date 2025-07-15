@@ -29,38 +29,38 @@ import {
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
 
-const chequeSchema = z.object({
-  chequeNo: z.string().min(1, 'Cheque number is required'),
-  amount: z
-    .string()
-    .min(1, 'Amount is required')
-    .refine(
-      val => !isNaN(parseFloat(val)) && parseFloat(val) > 0,
-      'Amount must be a positive number'
-    ),
-  issueDate: z.string().min(1, 'Issue date is required'),
-  status: z.enum(['NEW', 'CANCELLED', 'PASS', 'REVERT', 'HOLD']),
-  allocatedEmployeeId: z.string().min(1, 'Employee is required'),
-  serviceProviderId: z.string().optional(),
-  depositDate: z.string().optional(),
-  rejectionReason: z
-    .string()
-    .optional()
-    .refine(
-      (val, ctx) => {
-        const status = ctx.parent?.status;
-        if ((status === 'REVERT' || status === 'CANCELLED') && (!val || val.trim() === '')) {
-          return false;
-        }
-        return true;
-      },
-      {
+const chequeSchema = z
+  .object({
+    chequeNo: z.string().min(1, 'Cheque number is required'),
+    amount: z
+      .string()
+      .min(1, 'Amount is required')
+      .refine(
+        val => !isNaN(parseFloat(val)) && parseFloat(val) > 0,
+        'Amount must be a positive number'
+      ),
+    issueDate: z.string().min(1, 'Issue date is required'),
+    status: z.enum(['NEW', 'CANCELLED', 'PASS', 'REVERT', 'HOLD']),
+    allocatedEmployeeId: z.string().min(1, 'Employee is required'),
+    serviceProviderId: z.string().optional(),
+    depositDate: z.string().optional(),
+    rejectionReason: z.string().optional(),
+    additionalNotes: z.string().optional(),
+    imageUrl: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    // Check if rejection reason is required based on status
+    if (
+      (data.status === 'REVERT' || data.status === 'CANCELLED') &&
+      (!data.rejectionReason || data.rejectionReason.trim() === '')
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
         message: 'Rejection reason is required when status is Reverted or Cancelled',
-      }
-    ),
-  additionalNotes: z.string().optional(),
-  imageUrl: z.string().optional(),
-});
+        path: ['rejectionReason'],
+      });
+    }
+  });
 
 const fetchCheques = async () => {
   const response = await fetch('/api/cheques');

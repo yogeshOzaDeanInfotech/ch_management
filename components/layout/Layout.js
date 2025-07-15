@@ -71,7 +71,10 @@ export default function Layout({ children }) {
         />
         <div className="fixed inset-y-0 left-0 flex w-64 flex-col bg-white shadow-xl">
           <div className="flex h-16 items-center justify-between px-4 border-b">
-            <h1 className="text-xl font-semibold">Cheque Management</h1>
+            <div className="flex items-center justify-center  flex-1">
+              <img src="/Logo.png" alt="NWS Logo" className="h-12 w-28" />
+              
+            </div>
             <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}>
               <X className="h-6 w-6" />
             </Button>
@@ -90,7 +93,10 @@ export default function Layout({ children }) {
       <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col border-r bg-white">
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex h-16 items-center px-4 border-b">
-            <h1 className="text-xl font-semibold">Cheque Management</h1>
+            <div className="flex items-center justify-center  w-full">
+              <img src="/Logo.png" alt="NWS Logo" className="h-12 w-28" />
+              
+            </div>
           </div>
           <NavLinks />
           <div className="p-4 border-t">

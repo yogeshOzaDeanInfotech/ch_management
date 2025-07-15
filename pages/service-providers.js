@@ -19,7 +19,7 @@ import {
   FileText,
   Calendar,
 } from 'lucide-react';
-import { formatDate } from '../lib/utils';
+import { formatDate, formatCurrency } from '../lib/utils';
 
 const serviceProviderSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -235,6 +235,28 @@ export default function ServiceProviders() {
       render: provider => (
         <div className="space-y-1">
           <div className="text-sm text-gray-600">{provider.note || 'No notes'}</div>
+        </div>
+      ),
+    },
+    {
+      header: 'Amount Paid',
+      key: 'totalAmount',
+      render: provider => (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+              <span className="text-xs font-bold text-green-600">₹</span>
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-green-600">
+                {formatCurrency(provider.totalAmount || 0)}
+              </div>
+              <div className="text-xs text-gray-500">
+                {provider.chequeCount || 0} {provider.chequeCount === 1 ? 'cheque' : 'cheques'}{' '}
+                completed
+              </div>
+            </div>
+          </div>
         </div>
       ),
     },

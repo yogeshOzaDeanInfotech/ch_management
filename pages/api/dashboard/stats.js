@@ -22,6 +22,7 @@ export default async function handler(req, res) {
       departmentId,
       employeeId,
       status,
+      serviceProviderId,
       bankName,
       minAmount,
       maxAmount,
@@ -84,6 +85,11 @@ export default async function handler(req, res) {
     // Status filter
     if (status && status !== 'all') {
       whereClause.status = status;
+    }
+
+    // Service Provider filter
+    if (serviceProviderId && serviceProviderId !== 'all') {
+      whereClause.serviceProviderId = serviceProviderId;
     }
 
     // Amount range filters
@@ -253,9 +259,16 @@ export default async function handler(req, res) {
     });
 
     const serviceProviderData = serviceProviderStats.map(provider => {
-      const totalCheques = provider.cheques.length;
-      const totalAmount = provider.cheques.reduce((sum, cheque) => sum + cheque.amount, 0);
-      const statusCounts = provider.cheques.reduce((acc, cheque) => {
+      const allCheques = provider.cheques;
+      const totalCheques = allCheques.length;
+      const totalAmount = allCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
+
+      // Calculate amount paid (only from PASS cheques)
+      const completedCheques = allCheques.filter(cheque => cheque.status === 'PASS');
+      const amountPaid = completedCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
+      const completedChequeCount = completedCheques.length;
+
+      const statusCounts = allCheques.reduce((acc, cheque) => {
         acc[cheque.status] = (acc[cheque.status] || 0) + 1;
         return acc;
       }, {});
@@ -266,6 +279,8 @@ export default async function handler(req, res) {
         description: provider.description,
         totalCheques,
         totalAmount,
+        amountPaid,
+        completedChequeCount,
         statusCounts,
       };
     });

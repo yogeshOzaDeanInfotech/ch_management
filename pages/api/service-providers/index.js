@@ -14,9 +14,34 @@ export default async function handler(req, res) {
     case 'GET':
       try {
         const serviceProviders = await prisma.serviceProvider.findMany({
+          include: {
+            cheques: {
+              where: {
+                status: 'PASS',
+              },
+              select: {
+                amount: true,
+              },
+            },
+          },
           orderBy: { createdAt: 'desc' },
         });
-        res.status(200).json(serviceProviders);
+
+        // Calculate amounts for each service provider
+        const serviceProvidersWithAmounts = serviceProviders.map(provider => {
+          const completedCheques = provider.cheques;
+          const totalAmount = completedCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
+          const chequeCount = completedCheques.length;
+
+          return {
+            ...provider,
+            totalAmount,
+            chequeCount,
+            cheques: undefined, // Remove the cheques array from response
+          };
+        });
+
+        res.status(200).json(serviceProvidersWithAmounts);
       } catch (error) {
         console.error('Error fetching service providers:', error);
         res.status(500).json({ error: 'Failed to fetch service providers' });

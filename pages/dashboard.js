@@ -81,6 +81,12 @@ const fetchBanks = async () => {
   return banks;
 };
 
+const fetchServiceProviders = async () => {
+  const response = await fetch('/api/service-providers');
+  if (!response.ok) throw new Error('Failed to fetch service providers');
+  return response.json();
+};
+
 const statusColors = {
   NEW: '#3b82f6',
   CANCELLED: '#ef4444',
@@ -111,6 +117,7 @@ export default function Dashboard() {
     departmentId: 'all',
     employeeId: 'all',
     status: 'all',
+    serviceProviderId: 'all',
     bankName: 'all',
     minAmount: '',
     maxAmount: '',
@@ -145,6 +152,11 @@ export default function Dashboard() {
   const { data: banks } = useQuery({
     queryKey: ['banks'],
     queryFn: fetchBanks,
+  });
+
+  const { data: serviceProviders } = useQuery({
+    queryKey: ['service-providers'],
+    queryFn: fetchServiceProviders,
   });
 
   // Filter employees by selected department
@@ -272,6 +284,7 @@ export default function Dashboard() {
       departmentId: 'all',
       employeeId: 'all',
       status: 'all',
+      serviceProviderId: 'all',
       bankName: 'all',
       minAmount: '',
       maxAmount: '',
@@ -301,8 +314,10 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Ultimate Dashboard</h1>
-            <p className="text-gray-600 mt-1">Comprehensive cheque management analytics</p>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Welcome to NWS Finance Manager System Dashboard
+            </h1>
+            <p className="text-gray-600 mt-1">Comprehensive financial management and analytics</p>
           </div>
           <div className="flex items-center gap-3">
             <Button variant="outline" onClick={() => refetch()} className="flex items-center gap-2">
@@ -417,6 +432,27 @@ export default function Dashboard() {
                       {Object.entries(statusLabels).map(([key, label]) => (
                         <SelectItem key={key} value={key}>
                           {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Service Provider Filter */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Service Provider</label>
+                  <Select
+                    value={filters.serviceProviderId}
+                    onValueChange={value => handleFilterChange('serviceProviderId', value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Service Providers" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Service Providers</SelectItem>
+                      {serviceProviders?.map(provider => (
+                        <SelectItem key={provider.id} value={provider.id}>
+                          {provider.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -671,12 +707,14 @@ export default function Dashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Service Provider Performance</CardTitle>
-                <CardDescription>Top service providers by cheque count</CardDescription>
+                <CardDescription>
+                  Top service providers by amount paid (completed cheques)
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   {stats?.serviceProviderStats
-                    ?.sort((a, b) => b.totalCheques - a.totalCheques)
+                    ?.sort((a, b) => b.amountPaid - a.amountPaid)
                     .slice(0, 5)
                     .map((provider, index) => (
                       <div key={provider.id} className="flex items-center justify-between">
@@ -686,16 +724,21 @@ export default function Dashboard() {
                           </div>
                           <div>
                             <p className="font-medium">{provider.name}</p>
-                            <p className="text-sm text-gray-500">{provider.totalCheques} cheques</p>
+                            <p className="text-sm text-gray-500">
+                              {provider.completedChequeCount || 0}{' '}
+                              {provider.completedChequeCount === 1 ? 'cheque' : 'cheques'} completed
+                            </p>
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold">{formatCurrency(provider.totalAmount)}</p>
+                          <p className="font-semibold text-green-600">
+                            {formatCurrency(provider.amountPaid || 0)}
+                          </p>
                           <p className="text-sm text-gray-500">
-                            {provider.totalCheques > 0
-                              ? formatCurrency(provider.totalAmount / provider.totalCheques)
+                            {provider.completedChequeCount > 0
+                              ? formatCurrency(provider.amountPaid / provider.completedChequeCount)
                               : formatCurrency(0)}{' '}
-                            avg
+                            avg per cheque
                           </p>
                         </div>
                       </div>
