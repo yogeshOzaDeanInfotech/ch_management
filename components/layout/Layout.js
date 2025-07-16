@@ -33,6 +33,14 @@ export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleSignOut = async () => {
+    if (session?.user?.id) {
+      try {
+        await fetch('/api/auth/audit-logout', { method: 'POST' });
+      } catch (e) {
+        // Logging failure should not block sign out
+        console.error('Failed to log logout event', e);
+      }
+    }
     await signOut({ callbackUrl: '/auth/signin' });
   };
 
@@ -73,7 +81,6 @@ export default function Layout({ children }) {
           <div className="flex h-16 items-center justify-between px-4 border-b">
             <div className="flex items-center justify-center  flex-1">
               <img src="/Logo.png" alt="NWS Logo" className="h-12 w-28" />
-              
             </div>
             <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}>
               <X className="h-6 w-6" />
@@ -95,7 +102,6 @@ export default function Layout({ children }) {
           <div className="flex h-16 items-center px-4 border-b">
             <div className="flex items-center justify-center  w-full">
               <img src="/Logo.png" alt="NWS Logo" className="h-12 w-28" />
-              
             </div>
           </div>
           <NavLinks />

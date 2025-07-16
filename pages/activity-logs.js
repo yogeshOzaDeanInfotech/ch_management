@@ -15,6 +15,9 @@ import {
   Edit,
   Trash2,
   RefreshCw,
+  LogIn,
+  LogOut as LogOutIcon,
+  Shield,
 } from 'lucide-react';
 import { formatDateTime } from '../lib/utils';
 
@@ -32,6 +35,10 @@ const getActionIcon = action => {
       return Edit;
     case 'DELETE':
       return Trash2;
+    case 'LOGIN':
+      return LogIn;
+    case 'LOGOUT':
+      return LogOutIcon;
     default:
       return Activity;
   }
@@ -45,6 +52,10 @@ const getActionColor = action => {
       return 'bg-blue-50 text-blue-700 border-blue-200';
     case 'DELETE':
       return 'bg-red-50 text-red-700 border-red-200';
+    case 'LOGIN':
+      return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+    case 'LOGOUT':
+      return 'bg-orange-50 text-orange-700 border-orange-200';
     default:
       return 'bg-gray-50 text-gray-700 border-gray-200';
   }
@@ -60,6 +71,8 @@ const getEntityIcon = entityType => {
       return Receipt;
     case 'SERVICE_PROVIDER':
       return Briefcase;
+    case 'AUTH':
+      return Shield;
     default:
       return Activity;
   }
@@ -75,6 +88,8 @@ const getEntityColor = entityType => {
       return 'bg-green-50 text-green-700 border-green-200';
     case 'SERVICE_PROVIDER':
       return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+    case 'AUTH':
+      return 'bg-yellow-50 text-yellow-700 border-yellow-200';
     default:
       return 'bg-gray-50 text-gray-700 border-gray-200';
   }
@@ -128,7 +143,10 @@ export default function ActivityLogs() {
       key: 'details',
       render: log => {
         let details = 'No details available';
-        if (log.details) {
+        if (log.entityType === 'AUTH') {
+          if (log.action === 'LOGIN') details = 'User logged in';
+          else if (log.action === 'LOGOUT') details = 'User logged out';
+        } else if (log.details) {
           try {
             const parsedDetails = JSON.parse(log.details);
             if (parsedDetails.name) {
