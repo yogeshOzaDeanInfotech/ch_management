@@ -322,12 +322,14 @@ export default function Dashboard() {
       ...stats.recentCheques.map(cheque =>
         [
           cheque.chequeNo,
-          formatCurrency(cheque.amount),
+          // Format amount as plain number without currency symbol
+          cheque.amount ? cheque.amount.toString() : '0',
           cheque.allocatedEmployee?.name || '',
           cheque.allocatedEmployee?.department?.name || '',
           cheque.serviceProvider?.name || 'Not Assigned',
           statusLabels[cheque.status] || cheque.status,
-          formatDate(cheque.issueDate),
+          // Format date properly - ensure it's a date, not status text
+          cheque.issueDate ? formatDate(cheque.issueDate) : '',
         ].join(',')
       ),
     ];
