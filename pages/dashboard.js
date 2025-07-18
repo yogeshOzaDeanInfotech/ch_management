@@ -3,11 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import ProtectedPage from '../components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '../components/ui/select';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
@@ -15,12 +15,12 @@ import { Badge } from '../components/ui/badge';
 import { PieChart, BarChart, LineChart } from '../components/common/Chart';
 import { formatCurrency, formatDate } from '../lib/utils';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '../components/ui/table';
 import {
   Receipt,
@@ -47,7 +47,7 @@ import {
 } from 'lucide-react';
 
 const fetchDashboardStats = async filters => {
-    const params = new URLSearchParams();
+  const params = new URLSearchParams();
 
   // Add all filters to query params
   Object.entries(filters).forEach(([key, value]) => {
@@ -56,9 +56,9 @@ const fetchDashboardStats = async filters => {
     }
   });
 
-    const response = await fetch(`/api/dashboard/stats?${params}`);
+  const response = await fetch(`/api/dashboard/stats?${params}`);
   if (!response.ok) throw new Error('Failed to fetch dashboard stats');
-    return response.json();
+  return response.json();
 };
 
 const fetchDepartments = async () => {
@@ -84,7 +84,7 @@ const fetchBanks = async () => {
 const fetchServiceProviders = async () => {
   const response = await fetch('/api/service-providers');
   if (!response.ok) throw new Error('Failed to fetch service providers');
-    return response.json();
+  return response.json();
 };
 
 const statusColors = {
@@ -136,13 +136,13 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: ['dashboard-stats', filters],
     queryFn: () => fetchDashboardStats(filters),
-        refetchInterval: 30000, // Refetch every 30 seconds
-    });
+    refetchInterval: 30000, // Refetch every 30 seconds
+  });
 
-    const { data: departments } = useQuery({
+  const { data: departments } = useQuery({
     queryKey: ['departments'],
-        queryFn: fetchDepartments,
-    });
+    queryFn: fetchDepartments,
+  });
 
   const { data: employees } = useQuery({
     queryKey: ['employees'],
@@ -166,37 +166,37 @@ export default function Dashboard() {
   }, [employees, filters.departmentId]);
 
   // Prepare chart data
-    const pieChartData = stats?.chequesByStatus
-        ? {
+  const pieChartData = stats?.chequesByStatus
+    ? {
         labels: stats.chequesByStatus.map(item => statusLabels[item.status]),
-              datasets: [
-                  {
+        datasets: [
+          {
             data: stats.chequesByStatus.map(item => item.count),
             backgroundColor: stats.chequesByStatus.map(item => statusColors[item.status]),
-                      borderWidth: 2,
+            borderWidth: 2,
             borderColor: '#ffffff',
-                  },
-              ],
-          }
-        : null;
+          },
+        ],
+      }
+    : null;
 
-    const barChartData = stats?.departmentStats
-        ? {
+  const barChartData = stats?.departmentStats
+    ? {
         labels: stats.departmentStats.map(dept => dept.name),
-              datasets: [
-                  {
+        datasets: [
+          {
             label: 'Total Cheques',
             data: stats.departmentStats.map(dept => dept.totalCheques),
             backgroundColor: '#3b82f6',
             borderColor: '#1d4ed8',
-                      borderWidth: 1,
-                  },
-                  {
+            borderWidth: 1,
+          },
+          {
             label: 'Total Amount (₹)',
             data: stats.departmentStats.map(dept => dept.totalAmount / 1000),
             backgroundColor: '#10b981',
             borderColor: '#059669',
-                      borderWidth: 1,
+            borderWidth: 1,
             yAxisID: 'y1',
           },
         ],
@@ -221,51 +221,51 @@ export default function Dashboard() {
             backgroundColor: 'rgba(16, 185, 129, 0.1)',
             tension: 0.4,
             yAxisID: 'y1',
-                  },
-              ],
-          }
-        : null;
+          },
+        ],
+      }
+    : null;
 
   const chartOptions = {
-        responsive: true,
-        plugins: {
+    responsive: true,
+    plugins: {
       legend: { position: 'top' },
-            tooltip: {
-                callbacks: {
-                    label: function (context) {
+      tooltip: {
+        callbacks: {
+          label: function (context) {
             if (
               context.dataset.label === 'Total Amount (₹)' ||
               context.dataset.label === 'Amount (₹)'
             ) {
               return `${context.dataset.label}: ₹${(context.parsed.y * 1000).toLocaleString()}`;
-                        }
-                        return `${context.dataset.label}: ${context.parsed.y}`;
-                    },
-                },
-            },
+            }
+            return `${context.dataset.label}: ${context.parsed.y}`;
+          },
         },
-        scales: {
-            y: {
+      },
+    },
+    scales: {
+      y: {
         type: 'linear',
-                display: true,
+        display: true,
         position: 'left',
-            },
-            y1: {
+      },
+      y1: {
         type: 'linear',
-                display: true,
+        display: true,
         position: 'right',
         grid: { drawOnChartArea: false },
-                ticks: {
-                    callback: function (value) {
+        ticks: {
+          callback: function (value) {
             return '₹' + (value * 1000).toLocaleString();
-                    },
-                },
-            },
+          },
         },
-    };
+      },
+    },
+  };
 
   const getStatusBadge = status => {
-        const variants = {
+    const variants = {
       CANCELLED: 'destructive',
       PASS: 'success',
       REVERT: 'warning',
@@ -296,22 +296,79 @@ export default function Dashboard() {
 
   const getActiveFiltersCount = () => {
     return Object.values(filters).filter(value => value && value !== 'all' && value !== '').length;
-    };
+  };
 
-    if (statsLoading) {
-        return (
-            <ProtectedPage>
-                <div className="flex items-center justify-center h-64">
-                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500"></div>
-                </div>
-            </ProtectedPage>
-        );
+  // CSV Export function
+  const exportToCSV = () => {
+    if (!stats?.recentCheques || stats.recentCheques.length === 0) {
+      alert('No data to export');
+      return;
     }
 
+    // Define CSV headers
+    const headers = [
+      'Cheque No',
+      'Amount',
+      'Employee',
+      'Department',
+      'Service Provider',
+      'Status',
+      'Issue Date',
+    ];
+
+    // Convert table data to CSV rows
+    const csvRows = [
+      headers.join(','), // Header row
+      ...stats.recentCheques.map(cheque =>
+        [
+          cheque.chequeNo,
+          formatCurrency(cheque.amount),
+          cheque.allocatedEmployee?.name || '',
+          cheque.allocatedEmployee?.department?.name || '',
+          cheque.serviceProvider?.name || 'Not Assigned',
+          statusLabels[cheque.status] || cheque.status,
+          formatDate(cheque.issueDate),
+        ].join(',')
+      ),
+    ];
+
+    // Create CSV content
+    const csvContent = csvRows.join('\n');
+
+    // Create blob and download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+
+    // Generate filename with current date
+    const today = new Date();
+    const dateString = today.toISOString().split('T')[0]; // YYYY-MM-DD format
+    const filename = `cheques-export-${dateString}.csv`;
+
+    if (link.download !== undefined) {
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  if (statsLoading) {
     return (
-        <ProtectedPage>
-            <div className="space-y-6">
-                {/* Header */}
+      <ProtectedPage>
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500"></div>
+        </div>
+      </ProtectedPage>
+    );
+  }
+
+  return (
+    <ProtectedPage>
+      <div className="space-y-6">
+        {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
@@ -378,22 +435,22 @@ export default function Dashboard() {
                 {/* Department Filter */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Department</label>
-                        <Select
+                  <Select
                     value={filters.departmentId}
                     onValueChange={value => handleFilterChange('departmentId', value)}
-                        >
+                  >
                     <SelectTrigger>
-                                <SelectValue placeholder="All Departments" />
-                            </SelectTrigger>
-                            <SelectContent>
+                      <SelectValue placeholder="All Departments" />
+                    </SelectTrigger>
+                    <SelectContent>
                       <SelectItem value="all">All Departments</SelectItem>
                       {departments?.map(dept => (
-                                    <SelectItem key={dept.id} value={dept.id}>
-                                        {dept.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <SelectItem key={dept.id} value={dept.id}>
+                          {dept.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Employee Filter */}
@@ -405,13 +462,13 @@ export default function Dashboard() {
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="All Employees" />
-                            </SelectTrigger>
-                            <SelectContent>
+                    </SelectTrigger>
+                    <SelectContent>
                       <SelectItem value="all">All Employees</SelectItem>
                       {filteredEmployees?.map(emp => (
                         <SelectItem key={emp.id} value={emp.id}>
                           {emp.name}
-                                </SelectItem>
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -432,7 +489,7 @@ export default function Dashboard() {
                       {Object.entries(statusLabels).map(([key, label]) => (
                         <SelectItem key={key} value={key}>
                           {label}
-                                </SelectItem>
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -453,11 +510,11 @@ export default function Dashboard() {
                       {serviceProviders?.map(provider => (
                         <SelectItem key={provider.id} value={provider.id}>
                           {provider.name}
-                                </SelectItem>
+                        </SelectItem>
                       ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 {/* Amount Range */}
                 <div className="space-y-2">
@@ -524,61 +581,61 @@ export default function Dashboard() {
           </Card>
         )}
 
-                {/* Summary Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-blue-900">Total Cheques</CardTitle>
               <Receipt className="h-4 w-4 text-blue-600" />
-                        </CardHeader>
-                        <CardContent>
+            </CardHeader>
+            <CardContent>
               <div className="text-2xl font-bold text-blue-900">
-                                {stats?.summary.totalCheques || 0}
-                            </div>
+                {stats?.summary.totalCheques || 0}
+              </div>
               <p className="text-xs text-blue-700 mt-1">Across all departments</p>
-                        </CardContent>
-                    </Card>
+            </CardContent>
+          </Card>
 
           <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-green-900">Total Amount</CardTitle>
               <TrendingUp className="h-4 w-4 text-green-600" />
-                        </CardHeader>
-                        <CardContent>
+            </CardHeader>
+            <CardContent>
               <div className="text-2xl font-bold text-green-900">
                 {formatCurrency(stats?.summary.totalAmount || 0)}
-                            </div>
+              </div>
               <p className="text-xs text-green-700 mt-1">Combined value</p>
-                        </CardContent>
-                    </Card>
+            </CardContent>
+          </Card>
 
           <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-purple-900">Departments</CardTitle>
               <Building2 className="h-4 w-4 text-purple-600" />
-                        </CardHeader>
-                        <CardContent>
+            </CardHeader>
+            <CardContent>
               <div className="text-2xl font-bold text-purple-900">
-                                {stats?.departmentStats.length || 0}
-                            </div>
+                {stats?.departmentStats.length || 0}
+              </div>
               <p className="text-xs text-purple-700 mt-1">Active departments</p>
-                        </CardContent>
-                    </Card>
+            </CardContent>
+          </Card>
 
           <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-orange-900">Avg. Amount</CardTitle>
               <DollarSign className="h-4 w-4 text-orange-600" />
-                        </CardHeader>
-                        <CardContent>
+            </CardHeader>
+            <CardContent>
               <div className="text-2xl font-bold text-orange-900">
                 {stats?.summary.totalCheques > 0
                   ? formatCurrency(stats.summary.totalAmount / stats.summary.totalCheques)
                   : formatCurrency(0)}
-                            </div>
+              </div>
               <p className="text-xs text-orange-700 mt-1">Per cheque</p>
-                        </CardContent>
-                    </Card>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Status Overview Cards */}
@@ -638,22 +695,22 @@ export default function Dashboard() {
                 Trend
               </Button>
             </div>
-                </div>
+          </div>
 
-                {/* Charts */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {chartType === 'pie' && pieChartData && (
-                        <PieChart
-                            title="Cheques by Status"
-                            description="Distribution of cheques by their current status"
-                            data={pieChartData}
-                        />
-                    )}
+              <PieChart
+                title="Cheques by Status"
+                description="Distribution of cheques by their current status"
+                data={pieChartData}
+              />
+            )}
             {chartType === 'bar' && barChartData && (
-                        <BarChart
-                            title="Department Overview"
-                            description="Cheques and amounts by department"
-                            data={barChartData}
+              <BarChart
+                title="Department Overview"
+                description="Cheques and amounts by department"
+                data={barChartData}
                 options={chartOptions}
               />
             )}
@@ -704,14 +761,14 @@ export default function Dashboard() {
             </Card>
 
             {/* Service Provider Performance */}
-                <Card>
-                    <CardHeader>
+            <Card>
+              <CardHeader>
                 <CardTitle>Service Provider Performance</CardTitle>
-                        <CardDescription>
+                <CardDescription>
                   Top service providers by amount paid (completed cheques)
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
                 <div className="space-y-4">
                   {stats?.serviceProviderStats
                     ?.sort((a, b) => b.amountPaid - a.amountPaid)
@@ -773,7 +830,7 @@ export default function Dashboard() {
                   <Eye className="h-4 w-4 mr-2" />
                   View All
                 </Button>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" onClick={exportToCSV}>
                   <Download className="h-4 w-4 mr-2" />
                   Export
                 </Button>
@@ -782,58 +839,58 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Cheque No</TableHead>
-                                    <TableHead>Amount</TableHead>
-                                    <TableHead>Employee</TableHead>
-                                    <TableHead>Department</TableHead>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Cheque No</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Employee</TableHead>
+                    <TableHead>Department</TableHead>
                     <TableHead>Service Provider</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Issue Date</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Issue Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {stats?.recentCheques?.map(cheque => (
                     <TableRow key={cheque.id} className="hover:bg-gray-50">
                       <TableCell className="font-medium">{cheque.chequeNo}</TableCell>
                       <TableCell className="font-semibold">
-                                            {formatCurrency(cheque.amount)}
-                                        </TableCell>
-                                        <TableCell>
+                        {formatCurrency(cheque.amount)}
+                      </TableCell>
+                      <TableCell>
                         <div className="flex items-center gap-2">
                           <User className="h-3 w-3 text-gray-500" />
                           {cheque.allocatedEmployee?.name}
                         </div>
-                                        </TableCell>
-                                        <TableCell>
+                      </TableCell>
+                      <TableCell>
                         <div className="flex items-center gap-2">
                           <Building2 className="h-3 w-3 text-gray-500" />
                           {cheque.allocatedEmployee?.department?.name}
                         </div>
-                                        </TableCell>
-                                        <TableCell>
+                      </TableCell>
+                      <TableCell>
                         <div className="flex items-center gap-2">
                           <Building2 className="h-3 w-3 text-gray-500" />
                           {cheque.serviceProvider?.name || 'Not Assigned'}
                         </div>
-                                        </TableCell>
+                      </TableCell>
                       <TableCell>{getStatusBadge(cheque.status)}</TableCell>
-                                        <TableCell>
+                      <TableCell>
                         <div className="flex items-center gap-2">
                           <Calendar className="h-3 w-3 text-gray-500" />
-                                            {formatDate(cheque.issueDate)}
+                          {formatDate(cheque.issueDate)}
                         </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
-                    </CardContent>
-                </Card>
-            </div>
-        </ProtectedPage>
-    );
+          </CardContent>
+        </Card>
+      </div>
+    </ProtectedPage>
+  );
 }
