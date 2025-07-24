@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     .filter(item => item.name.toLowerCase().includes(q))
     .map(item => ({ type: 'menu', id: item.href, name: item.name, href: item.href }));
 
-  // Employees
+  // Employees (by name)
   const employees = await prisma.employee.findMany({
     where: { name: { contains: q, mode: 'insensitive' } },
     select: { id: true, name: true },
@@ -32,7 +32,15 @@ export default async function handler(req, res) {
   });
   const employeeMatches = employees.map(emp => ({ type: 'employee', id: emp.id, name: emp.name }));
 
-  // Departments
+  // Cheques (by cheque number)
+  const cheques = await prisma.cheque.findMany({
+    where: { chequeNo: { contains: q, mode: 'insensitive' } },
+    select: { id: true, chequeNo: true },
+    take: 10,
+  });
+  const chequeMatches = cheques.map(chq => ({ type: 'cheque', id: chq.id, name: chq.chequeNo }));
+
+  // Departments (by name)
   const departments = await prisma.department.findMany({
     where: { name: { contains: q, mode: 'insensitive' } },
     select: { id: true, name: true },
@@ -44,5 +52,40 @@ export default async function handler(req, res) {
     name: dept.name,
   }));
 
-  res.status(200).json([...menuMatches, ...employeeMatches, ...departmentMatches]);
+  // Users (by name)
+  const users = await prisma.user.findMany({
+    where: { name: { contains: q, mode: 'insensitive' } },
+    select: { id: true, name: true, email: true, role: true },
+    take: 10,
+  });
+  const userMatches = users.map(u => ({
+    type: 'user',
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
+  }));
+
+  // Service Providers (by name)
+  const serviceProviders = await prisma.serviceProvider.findMany({
+    where: { name: { contains: q, mode: 'insensitive' } },
+    select: { id: true, name: true },
+    take: 10,
+  });
+  const serviceProviderMatches = serviceProviders.map(sp => ({
+    type: 'serviceProvider',
+    id: sp.id,
+    name: sp.name,
+  }));
+
+  res
+    .status(200)
+    .json([
+      ...menuMatches,
+      ...employeeMatches,
+      ...chequeMatches,
+      ...departmentMatches,
+      ...userMatches,
+      ...serviceProviderMatches,
+    ]);
 }
