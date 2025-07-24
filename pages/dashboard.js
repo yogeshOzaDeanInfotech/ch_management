@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/router';
 import ProtectedPage from '../components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import {
@@ -13,15 +14,8 @@ import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { PieChart, BarChart, LineChart } from '../components/common/Chart';
+import DataTable from '../components/common/DataTable';
 import { formatCurrency, formatDate } from '../lib/utils';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../components/ui/table';
 import {
   Receipt,
   Users,
@@ -44,9 +38,11 @@ import {
   XCircle,
   RotateCcw,
   Plus,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
-const fetchDashboardStats = async filters => {
+const fetchDashboardStats = async (filters, page = 1, pageSize = 10) => {
   const params = new URLSearchParams();
 
   // Add all filters to query params
@@ -55,6 +51,10 @@ const fetchDashboardStats = async filters => {
       params.append(key, value);
     }
   });
+
+  // Add pagination params
+  params.append('page', page.toString());
+  params.append('pageSize', pageSize.toString());
 
   const response = await fetch(`/api/dashboard/stats?${params}`);
   if (!response.ok) throw new Error('Failed to fetch dashboard stats');
@@ -112,6 +112,7 @@ const statusIcons = {
 };
 
 export default function Dashboard() {
+  const router = useRouter();
   const [filters, setFilters] = useState({
     period: 'all',
     departmentId: 'all',
@@ -128,14 +129,16 @@ export default function Dashboard() {
 
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [chartType, setChartType] = useState('pie'); // pie, bar, line
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const {
     data: stats,
     isLoading: statsLoading,
     refetch,
   } = useQuery({
-    queryKey: ['dashboard-stats', filters],
-    queryFn: () => fetchDashboardStats(filters),
+    queryKey: ['dashboard-stats', filters, currentPage, pageSize],
+    queryFn: () => fetchDashboardStats(filters, currentPage, pageSize),
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
@@ -276,6 +279,7 @@ export default function Dashboard() {
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
+    setCurrentPage(1); // Reset to first page when filters change
   };
 
   const clearFilters = () => {
@@ -292,68 +296,165 @@ export default function Dashboard() {
       endDate: '',
       searchTerm: '',
     });
+    setCurrentPage(1); // Reset to first page when clearing filters
   };
 
   const getActiveFiltersCount = () => {
     return Object.values(filters).filter(value => value && value !== 'all' && value !== '').length;
   };
 
-  // CSV Export function
-  const exportToCSV = () => {
-    if (!stats?.recentCheques || stats.recentCheques.length === 0) {
-      alert('No data to export');
-      return;
-    }
-
-    // Define CSV headers
-    const headers = [
-      'Cheque No',
-      'Amount',
-      'Employee',
-      'Department',
-      'Service Provider',
-      'Status',
-      'Issue Date',
-    ];
-
-    // Convert table data to CSV rows
-    const csvRows = [
-      headers.join(','), // Header row
-      ...stats.recentCheques.map(cheque =>
-        [
-          cheque.chequeNo,
-          // Format amount as plain number without currency symbol
-          cheque.amount ? cheque.amount.toString() : '0',
-          cheque.allocatedEmployee?.name || '',
-          cheque.allocatedEmployee?.department?.name || '',
-          cheque.serviceProvider?.name || 'Not Assigned',
-          statusLabels[cheque.status] || cheque.status,
-          // Format date properly - ensure it's a date, not status text
-          cheque.issueDate ? formatDate(cheque.issueDate) : '',
-        ].join(',')
+  // DataTable columns configuration
+  const chequeColumns = [
+    {
+      key: 'chequeNo',
+      header: 'Cheque No',
+      sortable: true,
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      sortable: true,
+      render: item => formatCurrency(item.amount),
+    },
+    {
+      key: 'employeeName',
+      header: 'Employee',
+      sortable: true,
+      render: item => (
+        <div className="flex items-center gap-2">
+          <User className="h-3 w-3 text-gray-500" />
+          {item.allocatedEmployee?.name || 'Not Assigned'}
+        </div>
       ),
-    ];
+    },
+    {
+      key: 'departmentName',
+      header: 'Department',
+      sortable: true,
+      render: item => (
+        <div className="flex items-center gap-2">
+          <Building2 className="h-3 w-3 text-gray-500" />
+          {item.allocatedEmployee?.department?.name || 'N/A'}
+        </div>
+      ),
+    },
+    {
+      key: 'serviceProviderName',
+      header: 'Service Provider',
+      sortable: true,
+      render: item => (
+        <div className="flex items-center gap-2">
+          <Building2 className="h-3 w-3 text-gray-500" />
+          {item.serviceProvider?.name || 'Not Assigned'}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortable: true,
+      render: item => getStatusBadge(item.status),
+    },
+    {
+      key: 'issueDate',
+      header: 'Issue Date',
+      sortable: true,
+      render: item => (
+        <div className="flex items-center gap-2">
+          <Calendar className="h-3 w-3 text-gray-500" />
+          {formatDate(item.issueDate)}
+        </div>
+      ),
+    },
+  ];
 
-    // Create CSV content
-    const csvContent = csvRows.join('\n');
+  // CSV Export function - Export all filtered data
+  const exportToCSV = async () => {
+    try {
+      // Fetch all data for export (without pagination)
+      const params = new URLSearchParams();
 
-    // Create blob and download
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+      // Add all filters to query params
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value && value !== 'all' && value !== '') {
+          params.append(key, value);
+        }
+      });
 
-    // Generate filename with current date
-    const today = new Date();
-    const dateString = today.toISOString().split('T')[0]; // YYYY-MM-DD format
-    const filename = `cheques-export-${dateString}.csv`;
+      // Request all data for export
+      params.append('page', '1');
+      params.append('pageSize', '10000'); // Large number to get all data
 
-    if (link.download !== undefined) {
-      const url = URL.createObjectURL(blob);
-      link.setAttribute('href', url);
-      link.setAttribute('download', filename);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const response = await fetch(`/api/dashboard/stats?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch data for export');
+
+      const exportData = await response.json();
+
+      if (!exportData.recentCheques || exportData.recentCheques.length === 0) {
+        alert('No data to export');
+        return;
+      }
+
+      // Define CSV headers
+      const headers = [
+        'Cheque No',
+        'Amount',
+        'Employee',
+        'Department',
+        'Service Provider',
+        'Status',
+        'Issue Date',
+      ];
+
+      // Convert table data to CSV rows
+      const csvRows = [
+        headers.join(','), // Header row
+        ...exportData.recentCheques.map(cheque =>
+          [
+            cheque.chequeNo,
+            // Format amount as plain number without currency symbol
+            cheque.amount ? cheque.amount.toString() : '0',
+            cheque.allocatedEmployee?.name || '',
+            cheque.allocatedEmployee?.department?.name || '',
+            cheque.serviceProvider?.name || 'Not Assigned',
+            statusLabels[cheque.status] || cheque.status,
+            // Format date properly - ensure it's a date, not status text
+            cheque.issueDate ? formatDate(cheque.issueDate) : '',
+          ].join(',')
+        ),
+      ];
+
+      // Create CSV content
+      const csvContent = csvRows.join('\n');
+
+      // Create blob and download
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+
+      // Generate filename with current date and filters
+      const today = new Date();
+      const dateString = today.toISOString().split('T')[0]; // YYYY-MM-DD format
+      const filterString = Object.entries(filters)
+        .filter(([_, value]) => value && value !== 'all' && value !== '')
+        .map(([key, value]) => `${key}-${value}`)
+        .join('_');
+
+      const filename = filterString
+        ? `cheques-export-${dateString}-${filterString}.csv`
+        : `cheques-export-${dateString}.csv`;
+
+      if (link.download !== undefined) {
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert('Failed to export data. Please try again.');
     }
   };
 
@@ -817,81 +918,135 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Recent Cheques Table */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Recent Cheques</CardTitle>
-                <CardDescription>
-                  Latest cheque transactions with detailed information
-                </CardDescription>
+        {/* Recent Cheques Table with Pagination */}
+        <DataTable
+          title="Recent Cheques"
+          description="Latest cheque transactions with detailed information"
+          data={stats?.recentCheques || []}
+          columns={chequeColumns}
+          loading={statsLoading}
+          paginated={false} // We'll handle pagination manually since it's server-side
+          searchable={false} // We'll use the dashboard filters instead
+          sortable={true}
+          actions={false}
+          emptyMessage="No cheques found matching the current filters"
+          onRefresh={refetch}
+          onAdd={() => router.push('/cheques')}
+          className="shadow-lg"
+        />
+
+        {/* Custom Pagination Controls */}
+        {stats?.pagination && stats.pagination.totalPages > 1 && (
+          <Card className="mt-4">
+            <CardContent className="p-4">
+              <div className="flex flex-col lg:flex-row justify-between items-center gap-4">
+                {/* Results Info */}
+                <div className="text-sm text-gray-600">
+                  Showing {(stats.pagination.currentPage - 1) * stats.pagination.itemsPerPage + 1}{' '}
+                  to{' '}
+                  {Math.min(
+                    stats.pagination.currentPage * stats.pagination.itemsPerPage,
+                    stats.pagination.totalItems
+                  )}{' '}
+                  of {stats.pagination.totalItems} entries
+                </div>
+
+                {/* Pagination Controls */}
+                <div className="flex items-center gap-4">
+                  {/* Page Size Selector */}
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm text-gray-600">Show:</label>
+                    <Select
+                      value={pageSize.toString()}
+                      onValueChange={value => {
+                        setPageSize(parseInt(value));
+                        setCurrentPage(1); // Reset to first page when changing page size
+                      }}
+                    >
+                      <SelectTrigger className="w-20">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Navigation Buttons */}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(stats.pagination.currentPage - 1)}
+                      disabled={!stats.pagination.hasPreviousPage}
+                      className="hover:bg-gray-100 transition-colors duration-200"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Previous
+                    </Button>
+
+                    {/* Page Numbers */}
+                    <div className="flex items-center gap-1">
+                      {Array.from({ length: Math.min(5, stats.pagination.totalPages) }, (_, i) => {
+                        let pageNum;
+                        if (stats.pagination.totalPages <= 5) {
+                          pageNum = i + 1;
+                        } else if (stats.pagination.currentPage <= 3) {
+                          pageNum = i + 1;
+                        } else if (
+                          stats.pagination.currentPage >=
+                          stats.pagination.totalPages - 2
+                        ) {
+                          pageNum = stats.pagination.totalPages - 4 + i;
+                        } else {
+                          pageNum = stats.pagination.currentPage - 2 + i;
+                        }
+
+                        return (
+                          <Button
+                            key={pageNum}
+                            variant={
+                              stats.pagination.currentPage === pageNum ? 'default' : 'outline'
+                            }
+                            size="sm"
+                            onClick={() => setCurrentPage(pageNum)}
+                            className={`min-w-[40px] transition-all duration-200 ${
+                              stats.pagination.currentPage === pageNum
+                                ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md'
+                                : 'hover:bg-gray-100'
+                            }`}
+                          >
+                            {pageNum}
+                          </Button>
+                        );
+                      })}
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(stats.pagination.currentPage + 1)}
+                      disabled={!stats.pagination.hasNextPage}
+                      className="hover:bg-gray-100 transition-colors duration-200"
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  {/* Export Button */}
+                  <Button variant="outline" size="sm" onClick={exportToCSV}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Export All
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm">
-                  <Eye className="h-4 w-4 mr-2" />
-                  View All
-                </Button>
-                <Button variant="outline" size="sm" onClick={exportToCSV}>
-                  <Download className="h-4 w-4 mr-2" />
-                  Export
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Cheque No</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Service Provider</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Issue Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {stats?.recentCheques?.map(cheque => (
-                    <TableRow key={cheque.id} className="hover:bg-gray-50">
-                      <TableCell className="font-medium">{cheque.chequeNo}</TableCell>
-                      <TableCell className="font-semibold">
-                        {formatCurrency(cheque.amount)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <User className="h-3 w-3 text-gray-500" />
-                          {cheque.allocatedEmployee?.name}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Building2 className="h-3 w-3 text-gray-500" />
-                          {cheque.allocatedEmployee?.department?.name}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Building2 className="h-3 w-3 text-gray-500" />
-                          {cheque.serviceProvider?.name || 'Not Assigned'}
-                        </div>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(cheque.status)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-3 w-3 text-gray-500" />
-                          {formatDate(cheque.issueDate)}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </ProtectedPage>
   );

@@ -29,6 +29,8 @@ export default async function handler(req, res) {
       startDate,
       endDate,
       searchTerm,
+      page = '1',
+      pageSize = '10',
     } = req.query;
 
     // Build comprehensive where clause
@@ -188,7 +190,17 @@ export default async function handler(req, res) {
       },
     });
 
-    // Recent cheques with enhanced data
+    // Get total count for pagination
+    const totalChequesCount = await prisma.cheque.count({
+      where: whereClause,
+    });
+
+    // Calculate pagination
+    const currentPage = parseInt(page);
+    const itemsPerPage = parseInt(pageSize);
+    const skip = (currentPage - 1) * itemsPerPage;
+
+    // Recent cheques with enhanced data and pagination
     const recentCheques = await prisma.cheque.findMany({
       where: whereClause,
       include: {
@@ -212,7 +224,8 @@ export default async function handler(req, res) {
       orderBy: {
         createdAt: 'desc',
       },
-      take: 10,
+      skip,
+      take: itemsPerPage,
     });
 
     // Get employee performance data
@@ -326,6 +339,14 @@ export default async function handler(req, res) {
         amount: item._sum.amount || 0,
       })),
       recentCheques,
+      pagination: {
+        currentPage,
+        totalPages: Math.ceil(totalChequesCount / itemsPerPage),
+        totalItems: totalChequesCount,
+        itemsPerPage,
+        hasNextPage: currentPage < Math.ceil(totalChequesCount / itemsPerPage),
+        hasPreviousPage: currentPage > 1,
+      },
       filters: {
         period,
         departmentId,
