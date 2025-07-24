@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import ProtectedPage from '../components/layout/ProtectedPage';
+import * as XLSX from 'xlsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import {
   Select,
@@ -368,8 +369,24 @@ export default function Dashboard() {
     },
   ];
 
-  // CSV Export function - Export all filtered data
-  const exportToCSV = async () => {
+  // Helper function to format date for Excel
+  const formatDateForExcel = dateString => {
+    if (!dateString) return '';
+
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return '';
+
+      // Return date object for proper Excel date formatting
+      return date;
+    } catch (error) {
+      console.error('Date formatting error:', error);
+      return '';
+    }
+  };
+
+  // Excel Export function - Export all filtered data with formatting
+  const exportToExcel = async () => {
     try {
       // Fetch all data for export (without pagination)
       const params = new URLSearchParams();
@@ -395,7 +412,7 @@ export default function Dashboard() {
         return;
       }
 
-      // Define CSV headers
+      // Define headers
       const headers = [
         'Cheque No',
         'Amount',
@@ -406,30 +423,51 @@ export default function Dashboard() {
         'Issue Date',
       ];
 
-      // Convert table data to CSV rows
-      const csvRows = [
-        headers.join(','), // Header row
-        ...exportData.recentCheques.map(cheque =>
-          [
-            cheque.chequeNo,
-            // Format amount as plain number without currency symbol
-            cheque.amount ? cheque.amount.toString() : '0',
-            cheque.allocatedEmployee?.name || '',
-            cheque.allocatedEmployee?.department?.name || '',
-            cheque.serviceProvider?.name || 'Not Assigned',
-            statusLabels[cheque.status] || cheque.status,
-            // Format date properly - ensure it's a date, not status text
-            cheque.issueDate ? formatDate(cheque.issueDate) : '',
-          ].join(',')
-        ),
+      // Prepare data for Excel
+      const excelData = [
+        headers, // Header row
+        ...exportData.recentCheques.map(cheque => [
+          cheque.chequeNo,
+          cheque.amount || 0,
+          cheque.allocatedEmployee?.name || '',
+          cheque.allocatedEmployee?.department?.name || '',
+          cheque.serviceProvider?.name || 'Not Assigned',
+          statusLabels[cheque.status] || cheque.status,
+          formatDateForExcel(cheque.issueDate),
+        ]),
       ];
 
-      // Create CSV content
-      const csvContent = csvRows.join('\n');
+      // Create workbook and worksheet
+      const workbook = XLSX.utils.book_new();
+      const worksheet = XLSX.utils.aoa_to_sheet(excelData);
 
-      // Create blob and download
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
+      // Set column widths
+      const columnWidths = [
+        { wch: 12 }, // Cheque No
+        { wch: 15 }, // Amount
+        { wch: 20 }, // Employee
+        { wch: 18 }, // Department
+        { wch: 20 }, // Service Provider
+        { wch: 12 }, // Status
+        { wch: 15 }, // Issue Date
+      ];
+      worksheet['!cols'] = columnWidths;
+
+      // Style the header row (make it bold)
+      const headerRange = XLSX.utils.decode_range(worksheet['!ref']);
+      for (let col = headerRange.s.c; col <= headerRange.e.c; col++) {
+        const cellAddress = XLSX.utils.encode_cell({ r: 0, c: col });
+        if (worksheet[cellAddress]) {
+          worksheet[cellAddress].s = {
+            font: { bold: true },
+            fill: { fgColor: { rgb: 'CCCCCC' } }, // Light gray background
+            alignment: { horizontal: 'center' },
+          };
+        }
+      }
+
+      // Add the worksheet to workbook
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Cheques Data');
 
       // Generate filename with current date and filters
       const today = new Date();
@@ -440,18 +478,11 @@ export default function Dashboard() {
         .join('_');
 
       const filename = filterString
-        ? `cheques-export-${dateString}-${filterString}.csv`
-        : `cheques-export-${dateString}.csv`;
+        ? `cheques-export-${dateString}-${filterString}.xlsx`
+        : `cheques-export-${dateString}.xlsx`;
 
-      if (link.download !== undefined) {
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', filename);
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
+      // Write and download the file
+      XLSX.writeFile(workbook, filename);
     } catch (error) {
       console.error('Export failed:', error);
       alert('Failed to export data. Please try again.');
@@ -932,11 +963,12 @@ export default function Dashboard() {
           emptyMessage="No cheques found matching the current filters"
           onRefresh={refetch}
           onAdd={() => router.push('/cheques')}
+          onExport={exportToExcel}
           className="shadow-lg"
         />
 
         {/* Custom Pagination Controls */}
-        {stats?.pagination && stats.pagination.totalPages > 1 && (
+        {stats?.pagination && (
           <Card className="mt-4">
             <CardContent className="p-4">
               <div className="flex flex-col lg:flex-row justify-between items-center gap-4">
@@ -975,73 +1007,72 @@ export default function Dashboard() {
                     </Select>
                   </div>
 
-                  {/* Navigation Buttons */}
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage(stats.pagination.currentPage - 1)}
-                      disabled={!stats.pagination.hasPreviousPage}
-                      className="hover:bg-gray-100 transition-colors duration-200"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      Previous
-                    </Button>
+                  {/* Navigation Buttons - Only show if multiple pages */}
+                  {stats.pagination.totalPages > 1 && (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(stats.pagination.currentPage - 1)}
+                        disabled={!stats.pagination.hasPreviousPage}
+                        className="hover:bg-gray-100 transition-colors duration-200"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        Previous
+                      </Button>
 
-                    {/* Page Numbers */}
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: Math.min(5, stats.pagination.totalPages) }, (_, i) => {
-                        let pageNum;
-                        if (stats.pagination.totalPages <= 5) {
-                          pageNum = i + 1;
-                        } else if (stats.pagination.currentPage <= 3) {
-                          pageNum = i + 1;
-                        } else if (
-                          stats.pagination.currentPage >=
-                          stats.pagination.totalPages - 2
-                        ) {
-                          pageNum = stats.pagination.totalPages - 4 + i;
-                        } else {
-                          pageNum = stats.pagination.currentPage - 2 + i;
-                        }
-
-                        return (
-                          <Button
-                            key={pageNum}
-                            variant={
-                              stats.pagination.currentPage === pageNum ? 'default' : 'outline'
+                      {/* Page Numbers */}
+                      <div className="flex items-center gap-1">
+                        {Array.from(
+                          { length: Math.min(5, stats.pagination.totalPages) },
+                          (_, i) => {
+                            let pageNum;
+                            if (stats.pagination.totalPages <= 5) {
+                              pageNum = i + 1;
+                            } else if (stats.pagination.currentPage <= 3) {
+                              pageNum = i + 1;
+                            } else if (
+                              stats.pagination.currentPage >=
+                              stats.pagination.totalPages - 2
+                            ) {
+                              pageNum = stats.pagination.totalPages - 4 + i;
+                            } else {
+                              pageNum = stats.pagination.currentPage - 2 + i;
                             }
-                            size="sm"
-                            onClick={() => setCurrentPage(pageNum)}
-                            className={`min-w-[40px] transition-all duration-200 ${
-                              stats.pagination.currentPage === pageNum
-                                ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md'
-                                : 'hover:bg-gray-100'
-                            }`}
-                          >
-                            {pageNum}
-                          </Button>
-                        );
-                      })}
+
+                            return (
+                              <Button
+                                key={pageNum}
+                                variant={
+                                  stats.pagination.currentPage === pageNum ? 'default' : 'outline'
+                                }
+                                size="sm"
+                                onClick={() => setCurrentPage(pageNum)}
+                                className={`min-w-[40px] transition-all duration-200 ${
+                                  stats.pagination.currentPage === pageNum
+                                    ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md'
+                                    : 'hover:bg-gray-100'
+                                }`}
+                              >
+                                {pageNum}
+                              </Button>
+                            );
+                          }
+                        )}
+                      </div>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(stats.pagination.currentPage + 1)}
+                        disabled={!stats.pagination.hasNextPage}
+                        className="hover:bg-gray-100 transition-colors duration-200"
+                      >
+                        Next
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
                     </div>
-
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage(stats.pagination.currentPage + 1)}
-                      disabled={!stats.pagination.hasNextPage}
-                      className="hover:bg-gray-100 transition-colors duration-200"
-                    >
-                      Next
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  {/* Export Button */}
-                  <Button variant="outline" size="sm" onClick={exportToCSV}>
-                    <Download className="h-4 w-4 mr-2" />
-                    Export All
-                  </Button>
+                  )}
                 </div>
               </div>
             </CardContent>

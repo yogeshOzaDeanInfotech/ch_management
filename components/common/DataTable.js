@@ -29,6 +29,7 @@ export default function DataTable({
   onAdd,
   onBulkAdd,
   onRefresh,
+  onExport,
   actions = true,
   searchable = true,
   sortable = true,
@@ -177,40 +178,52 @@ export default function DataTable({
             )}
           </div>
 
-                              <div className="flex items-center gap-2">
-                        {onRefresh && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={onRefresh}
-                                className="hover:bg-blue-50 transition-colors duration-200"
-                            >
-                                <RefreshCw className="h-4 w-4" />
-                            </Button>
-                        )}
+          <div className="flex items-center gap-2">
+            {onRefresh && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onRefresh}
+                className="hover:bg-blue-50 transition-colors duration-200"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            )}
 
-                        {onBulkAdd && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={onBulkAdd}
-                                className="border-green-300 text-green-700 hover:bg-green-50 hover:border-green-400 transition-colors duration-200"
-                            >
-                                <Plus className="h-4 w-4 mr-2" />
-                                Bulk Add
-                            </Button>
-                        )}
+            {onExport && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onExport}
+                className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:border-orange-400 transition-colors duration-200"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Export All
+              </Button>
+            )}
 
-                        {onAdd && (
-                            <Button
-                                onClick={onAdd}
-                                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                            >
-                                <Plus className="h-4 w-4 mr-2" />
-                                Add New
-                            </Button>
-                        )}
-                    </div>
+            {onBulkAdd && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onBulkAdd}
+                className="border-green-300 text-green-700 hover:bg-green-50 hover:border-green-400 transition-colors duration-200"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Bulk Add
+              </Button>
+            )}
+
+            {onAdd && (
+              <Button
+                onClick={onAdd}
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add New
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
 
