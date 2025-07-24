@@ -122,14 +122,39 @@ export default function Layout({ children }) {
       </div>
 
       {/* Main content */}
-      <div className="lg:pl-64">
+      <div className="lg:ml-64">
+        {/* Top Bar */}
+        <div className="sticky top-0 z-30 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8 h-16 shadow-sm">
+          {/* Global Search */}
+          <div className="flex-1 max-w-xl">
+            <input
+              type="text"
+              placeholder="Search menu, employees, departments..."
+              className="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              // TODO: Implement search logic
+            />
+          </div>
+          {/* User Info */}
+          {session?.user && (
+            <div className="flex items-center gap-4 ml-6">
+              <div className="text-right">
+                <div className="font-semibold text-gray-900">{session.user.name}</div>
+                <div className="text-xs text-gray-500">
+                  {session.user.role} &bull; {session.user.email}
+                </div>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center font-bold text-blue-700 uppercase">
+                {session.user.name?.[0] || 'U'}
+              </div>
+            </div>
+          )}
+        </div>
         {/* Mobile menu button */}
         <div className="lg:hidden flex items-center p-4">
           <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(true)}>
             <Menu className="h-6 w-6" />
           </Button>
         </div>
-
         <main className="min-h-screen bg-gray-50 p-4 lg:p-8">{children}</main>
       </div>
     </div>
