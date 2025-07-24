@@ -45,6 +45,7 @@ export const authOptions = {
           id: user.id,
           email: user.email,
           name: user.name,
+          role: user.role,
         };
       },
     }),
@@ -56,12 +57,19 @@ export const authOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.role = user.role;
+      }
+      // If token already exists but role is missing, fetch from DB
+      if (!token.role && token.id) {
+        const dbUser = await prisma.user.findUnique({ where: { id: token.id } });
+        token.role = dbUser?.role || 'user';
       }
       return token;
     },
     async session({ session, token }) {
       if (token) {
         session.user.id = token.id;
+        session.user.role = token.role;
       }
       return session;
     },

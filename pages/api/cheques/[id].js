@@ -69,8 +69,7 @@ export default async function handler(req, res) {
 
         if (!chequeNo || !amount || !issueDate || !allocatedEmployeeId) {
           return res.status(400).json({
-            error:
-              'Cheque number, amount, issue date, and allocated employee are required',
+            error: 'Cheque number, amount, issue date, and allocated employee are required',
           });
         }
 
@@ -101,9 +100,16 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'Employee not found' });
         }
 
-        const cheque = await prisma.cheque.update({
-          where: { id },
-          data: {
+        // Only allow user to update chequeNo, amount, and issueDate
+        let updateData;
+        if (session.user.role === 'user') {
+          updateData = {
+            chequeNo: chequeNo.trim(),
+            amount: parseFloat(amount),
+            issueDate: new Date(issueDate),
+          };
+        } else {
+          updateData = {
             chequeNo: chequeNo.trim(),
             amount: parseFloat(amount),
             issueDate: new Date(issueDate),
@@ -114,7 +120,12 @@ export default async function handler(req, res) {
             rejectionReason: rejectionReason || null,
             additionalNotes: additionalNotes || null,
             imageUrl,
-          },
+          };
+        }
+
+        const cheque = await prisma.cheque.update({
+          where: { id },
+          data: updateData,
           include: {
             allocatedEmployee: {
               select: {

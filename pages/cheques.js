@@ -28,6 +28,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
+import { useSession } from 'next-auth/react';
 
 const chequeSchema = z
   .object({
@@ -138,6 +139,7 @@ export default function Cheques() {
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
 
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
 
   const {
     data: cheques,
@@ -603,6 +605,7 @@ export default function Cheques() {
                   required={true}
                   value={watchedChequeNo}
                   icon={Receipt}
+                  disabled={editingCheque && session?.user?.role === 'user' ? false : undefined}
                 />
                 <FormField
                   label="Amount"
@@ -615,6 +618,7 @@ export default function Cheques() {
                   value={watchedAmount}
                   icon={DollarSign}
                   description="Enter the cheque amount in your local currency"
+                  disabled={editingCheque && session?.user?.role === 'user' ? false : undefined}
                 />
               </div>
             </FormSection>
@@ -629,6 +633,7 @@ export default function Cheques() {
                   error={errors.issueDate}
                   required={true}
                   icon={Calendar}
+                  disabled={editingCheque && session?.user?.role === 'user' ? false : undefined}
                 />
                 <FormField
                   label="Status"
@@ -641,6 +646,7 @@ export default function Cheques() {
                   required={true}
                   icon={CheckCircle}
                   className="w-full"
+                  disabled={editingCheque && session?.user?.role === 'user' ? true : undefined}
                 />
                 <div className="md:col-span-2">
                   <FormField
@@ -655,6 +661,7 @@ export default function Cheques() {
                     icon={User}
                     description="Choose the employee responsible for this cheque"
                     className="min-w-full"
+                    disabled={editingCheque && session?.user?.role === 'user' ? true : undefined}
                   />
                 </div>
               </div>
@@ -675,6 +682,7 @@ export default function Cheques() {
                   error={errors.serviceProviderId}
                   icon={Building2}
                   description="Choose the service provider for this cheque"
+                  disabled={editingCheque && session?.user?.role === 'user' ? true : undefined}
                 />
                 <FormField
                   label="Deposit Date"
@@ -684,6 +692,7 @@ export default function Cheques() {
                   error={errors.depositDate}
                   icon={Calendar}
                   description="Date when cheque was deposited (optional)"
+                  disabled={editingCheque && session?.user?.role === 'user' ? true : undefined}
                 />
               </div>
               {editingCheque && (
@@ -702,6 +711,7 @@ export default function Cheques() {
                         : 'Optional rejection reason for internal reference'
                     }
                     required={watchedStatus === 'REVERT' || watchedStatus === 'CANCELLED'}
+                    disabled={editingCheque && session?.user?.role === 'user' ? true : undefined}
                   />
                 </div>
               )}
@@ -716,6 +726,7 @@ export default function Cheques() {
                     error={errors.additionalNotes}
                     icon={AlertCircle}
                     description="Optional notes for internal reference"
+                    disabled={editingCheque && session?.user?.role === 'user' ? true : undefined}
                   />
                 </div>
               )}

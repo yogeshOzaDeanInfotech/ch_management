@@ -87,6 +87,11 @@ export default function SignIn() {
                 className={errors.password ? 'border-red-500' : ''}
               />
               {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
+              <div className="flex justify-end mt-1">
+                <a href="/auth/forgot-password" className="text-xs text-blue-600 hover:underline">
+                  Forgot password?
+                </a>
+              </div>
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? 'Signing in...' : 'Sign In'}

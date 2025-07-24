@@ -15,20 +15,41 @@ export default async function handler(req, res) {
   }
 
   try {
-    const activityLogs = await prisma.auditLog.findMany({
-      include: {
-        admin: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
+    let activityLogs;
+    if (session.user.role === 'admin') {
+      activityLogs = await prisma.auditLog.findMany({
+        include: {
+          admin: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
           },
         },
-      },
-      orderBy: {
-        timestamp: 'desc',
-      },
-    });
+        orderBy: {
+          timestamp: 'desc',
+        },
+      });
+    } else {
+      activityLogs = await prisma.auditLog.findMany({
+        where: {
+          adminId: session.user.id,
+        },
+        include: {
+          admin: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+        },
+        orderBy: {
+          timestamp: 'desc',
+        },
+      });
+    }
 
     res.status(200).json(activityLogs);
   } catch (error) {

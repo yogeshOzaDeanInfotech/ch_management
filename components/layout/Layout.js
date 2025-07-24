@@ -19,12 +19,13 @@ import {
 import { cn } from '../../lib/utils';
 
 const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Departments', href: '/departments', icon: Building2 },
-  { name: 'Employees', href: '/employees', icon: Users },
-  { name: 'Cheques', href: '/cheques', icon: Receipt },
-  { name: 'Service Providers', href: '/service-providers', icon: Briefcase },
-  { name: 'Activity Logs', href: '/activity-logs', icon: Activity },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin'] },
+  { name: 'Departments', href: '/departments', icon: Building2, roles: ['admin', 'user'] },
+  { name: 'Employees', href: '/employees', icon: Users, roles: ['admin', 'user'] },
+  { name: 'Cheques', href: '/cheques', icon: Receipt, roles: ['admin', 'user'] },
+  { name: 'Service Providers', href: '/service-providers', icon: Briefcase, roles: ['admin'] },
+  { name: 'Activity Logs', href: '/activity-logs', icon: Activity, roles: ['admin', 'user'] },
+  { name: 'User Management', href: '/admin/users', icon: User, roles: ['admin'] },
 ];
 
 export default function Layout({ children }) {
@@ -46,26 +47,32 @@ export default function Layout({ children }) {
 
   const NavLinks = () => (
     <nav className="flex-1 space-y-1 px-2 py-4">
-      {navigation.map(item => {
-        const Icon = item.icon;
-        const isActive = router.pathname === item.href;
-        return (
-          <Link
-            key={item.name}
-            href={item.href}
-            className={cn(
-              'group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors',
-              isActive
-                ? 'bg-blue-100 text-blue-700'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-            )}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <Icon className="mr-3 h-5 w-5" />
-            {item.name}
-          </Link>
-        );
-      })}
+      {navigation
+        .filter(item => {
+          // Only show items for which the user's role is allowed
+          if (!session?.user?.role) return false;
+          return item.roles.includes(session.user.role);
+        })
+        .map(item => {
+          const Icon = item.icon;
+          const isActive = router.pathname === item.href;
+          return (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={cn(
+                'group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors',
+                isActive
+                  ? 'bg-blue-100 text-blue-700'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+              )}
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Icon className="mr-3 h-5 w-5" />
+              {item.name}
+            </Link>
+          );
+        })}
     </nav>
   );
 

@@ -215,13 +215,17 @@ export default async function handler(req, res) {
         );
 
         res.status(200).json(employee);
-              } catch (error) {
-          console.error('Error updating employee:', error);
-          res.status(500).json({ error: 'Internal server error' });
-        }
+      } catch (error) {
+        console.error('Error updating employee:', error);
+        res.status(500).json({ error: 'Internal server error' });
+      }
       break;
 
     case 'DELETE':
+      // Only admin can delete employees
+      if (session.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Forbidden: Only admin can delete employees' });
+      }
       try {
         const existingEmployee = await prisma.employee.findUnique({
           where: { id },

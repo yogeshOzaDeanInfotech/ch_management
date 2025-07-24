@@ -34,6 +34,7 @@ import {
   IndianRupee,
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
+import { useSession } from 'next-auth/react';
 
 const employeeSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -141,6 +142,7 @@ export default function Employees() {
   const [otherFiles, setOtherFiles] = useState([]);
 
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
 
   const {
     data: employees,
@@ -249,19 +251,21 @@ export default function Employees() {
   const onSubmit = async data => {
     const cleanData = {
       ...Object.fromEntries(
-        Object.entries(data).map(([key, value]) => {
-          if (key === 'offerCtc') {
-            return [key, value === '' ? null : parseFloat(value)];
-          }
-          // For unique fields (email, aadhar, pan), exclude them if they're empty
-          if (['email', 'aadhar', 'pan'].includes(key)) {
-            return [key, value === '' ? undefined : value];
-          }
-          return [key, value === '' ? null : value];
-        }).filter(([key, value]) => {
-          // Remove undefined values (which will be excluded from the request)
-          return value !== undefined;
-        })
+        Object.entries(data)
+          .map(([key, value]) => {
+            if (key === 'offerCtc') {
+              return [key, value === '' ? null : parseFloat(value)];
+            }
+            // For unique fields (email, aadhar, pan), exclude them if they're empty
+            if (['email', 'aadhar', 'pan'].includes(key)) {
+              return [key, value === '' ? undefined : value];
+            }
+            return [key, value === '' ? null : value];
+          })
+          .filter(([key, value]) => {
+            // Remove undefined values (which will be excluded from the request)
+            return value !== undefined;
+          })
       ),
       otherFiles: otherFiles,
     };
@@ -546,11 +550,11 @@ export default function Employees() {
       <div className="container mx-auto py-2 space-y-2">
         <DataTable
           title="Employees"
-          description="Comprehensive employee directory and management"
+          description="Manage your employees and their details"
           data={employees || []}
           columns={columns}
           onEdit={handleEdit}
-          onDelete={handleDelete}
+          onDelete={session?.user?.role === 'admin' ? handleDelete : undefined}
           onAdd={handleAdd}
           onRefresh={handleRefresh}
           loading={isLoading}
@@ -559,6 +563,7 @@ export default function Employees() {
           paginated={true}
           pageSize={10}
           emptyMessage="No employees found. Add your first employee to get started!"
+          className="shadow-xl"
         />
 
         <FormDialog
