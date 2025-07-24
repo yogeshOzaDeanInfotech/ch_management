@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -32,6 +32,43 @@ export default function Layout({ children }) {
   const { data: session } = useSession();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Global search state
+  const [search, setSearch] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  // Mocked data for employees and departments (replace with API calls if needed)
+  const employees = [
+    { id: '1', name: 'John Doe' },
+    { id: '2', name: 'Jane Smith' },
+  ];
+  const departments = [
+    { id: '1', name: 'Finance' },
+    { id: '2', name: 'HR' },
+  ];
+
+  useEffect(() => {
+    if (!search) {
+      setSearchResults([]);
+      setShowDropdown(false);
+      return;
+    }
+    // Search menu
+    const menuMatches = navigation
+      .filter(item => item.roles.includes(session?.user?.role))
+      .filter(item => item.name.toLowerCase().includes(search.toLowerCase()))
+      .map(item => ({ type: 'menu', ...item }));
+    // Search employees
+    const employeeMatches = employees
+      .filter(emp => emp.name.toLowerCase().includes(search.toLowerCase()))
+      .map(emp => ({ type: 'employee', ...emp }));
+    // Search departments
+    const departmentMatches = departments
+      .filter(dept => dept.name.toLowerCase().includes(search.toLowerCase()))
+      .map(dept => ({ type: 'department', ...dept }));
+    setSearchResults([...menuMatches, ...employeeMatches, ...departmentMatches]);
+    setShowDropdown(true);
+  }, [search, session]);
 
   const handleSignOut = async () => {
     if (session?.user?.id) {
@@ -126,13 +163,47 @@ export default function Layout({ children }) {
         {/* Top Bar */}
         <div className="sticky top-0 z-30 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8 h-16 shadow-sm">
           {/* Global Search */}
-          <div className="flex-1 max-w-xl">
+          <div className="flex-1 max-w-xl relative">
             <input
               type="text"
               placeholder="Search menu, employees, departments..."
               className="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-              // TODO: Implement search logic
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              onFocus={() => search && setShowDropdown(true)}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
             />
+            {showDropdown && searchResults.length > 0 && (
+              <div className="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded shadow-lg z-50 max-h-72 overflow-y-auto">
+                {searchResults.map((result, idx) => (
+                  <div
+                    key={result.type + '-' + (result.id || result.href) + '-' + idx}
+                    className="px-4 py-2 hover:bg-blue-50 cursor-pointer flex items-center gap-2"
+                    onMouseDown={() => {
+                      if (result.type === 'menu') {
+                        router.push(result.href);
+                        setShowDropdown(false);
+                        setSearch('');
+                      }
+                    }}
+                  >
+                    {result.type === 'menu' && (
+                      <span className="text-blue-600 font-semibold">Menu:</span>
+                    )}
+                    {result.type === 'employee' && (
+                      <span className="text-green-600 font-semibold">Employee:</span>
+                    )}
+                    {result.type === 'department' && (
+                      <span className="text-purple-600 font-semibold">Department:</span>
+                    )}
+                    <span>{result.name}</span>
+                  </div>
+                ))}
+                {searchResults.length === 0 && (
+                  <div className="px-4 py-2 text-gray-500">No results found</div>
+                )}
+              </div>
+            )}
           </div>
           {/* User Info */}
           {session?.user && (

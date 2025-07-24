@@ -42,6 +42,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 
 const fetchDashboardStats = async (filters, page = 1, pageSize = 10) => {
   const params = new URLSearchParams();
@@ -113,6 +114,7 @@ const statusIcons = {
 };
 
 export default function Dashboard() {
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [filters, setFilters] = useState({
     period: 'all',
@@ -488,6 +490,17 @@ export default function Dashboard() {
       alert('Failed to export data. Please try again.');
     }
   };
+
+  // Restrict dashboard for normal users
+  if (status === 'loading') {
+    return null;
+  }
+  if (session?.user?.role === 'user') {
+    if (typeof window !== 'undefined') {
+      router.replace('/departments');
+    }
+    return null;
+  }
 
   if (statsLoading) {
     return (
