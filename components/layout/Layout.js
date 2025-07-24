@@ -17,6 +17,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { toast } from 'react-toastify';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin'] },
@@ -37,15 +38,15 @@ export default function Layout({ children }) {
   const [searchResults, setSearchResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
 
-  // Mocked data for employees and departments (replace with API calls if needed)
-  const employees = [
-    { id: '1', name: 'John Doe' },
-    { id: '2', name: 'Jane Smith' },
-  ];
-  const departments = [
-    { id: '1', name: 'Finance' },
-    { id: '2', name: 'HR' },
-  ];
+  // Remove mocked data
+  // const employees = [
+  //   { id: '1', name: 'John Doe' },
+  //   { id: '2', name: 'Jane Smith' },
+  // ];
+  // const departments = [
+  //   { id: '1', name: 'Finance' },
+  //   { id: '2', name: 'HR' },
+  // ];
 
   useEffect(() => {
     if (!search) {
@@ -53,21 +54,19 @@ export default function Layout({ children }) {
       setShowDropdown(false);
       return;
     }
-    // Search menu
-    const menuMatches = navigation
-      .filter(item => item.roles.includes(session?.user?.role))
-      .filter(item => item.name.toLowerCase().includes(search.toLowerCase()))
-      .map(item => ({ type: 'menu', ...item }));
-    // Search employees
-    const employeeMatches = employees
-      .filter(emp => emp.name.toLowerCase().includes(search.toLowerCase()))
-      .map(emp => ({ type: 'employee', ...emp }));
-    // Search departments
-    const departmentMatches = departments
-      .filter(dept => dept.name.toLowerCase().includes(search.toLowerCase()))
-      .map(dept => ({ type: 'department', ...dept }));
-    setSearchResults([...menuMatches, ...employeeMatches, ...departmentMatches]);
-    setShowDropdown(true);
+    // Fetch from API
+    let ignore = false;
+    fetch(`/api/search?q=${encodeURIComponent(search)}`)
+      .then(res => res.json())
+      .then(results => {
+        if (!ignore) {
+          setSearchResults(results);
+          setShowDropdown(true);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
   }, [search, session]);
 
   const handleSignOut = async () => {
@@ -166,7 +165,7 @@ export default function Layout({ children }) {
           <div className="flex-1 max-w-xl relative">
             <input
               type="text"
-              placeholder="Search menu, employees, departments..."
+              placeholder="Search menu, employees, cheques, departments, users, service providers..."
               className="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -184,6 +183,16 @@ export default function Layout({ children }) {
                         router.push(result.href);
                         setShowDropdown(false);
                         setSearch('');
+                      } else if (result.type === 'employee') {
+                        toast.info(`Employee: ${result.name}`);
+                      } else if (result.type === 'cheque') {
+                        toast.info(`Cheque No: ${result.name}`);
+                      } else if (result.type === 'department') {
+                        toast.info(`Department: ${result.name}`);
+                      } else if (result.type === 'user') {
+                        toast.info(`User: ${result.name} (${result.email}, ${result.role})`);
+                      } else if (result.type === 'serviceProvider') {
+                        toast.info(`Service Provider: ${result.name}`);
                       }
                     }}
                   >
@@ -193,10 +202,24 @@ export default function Layout({ children }) {
                     {result.type === 'employee' && (
                       <span className="text-green-600 font-semibold">Employee:</span>
                     )}
+                    {result.type === 'cheque' && (
+                      <span className="text-orange-600 font-semibold">Cheque:</span>
+                    )}
                     {result.type === 'department' && (
                       <span className="text-purple-600 font-semibold">Department:</span>
                     )}
+                    {result.type === 'user' && (
+                      <span className="text-pink-600 font-semibold">User:</span>
+                    )}
+                    {result.type === 'serviceProvider' && (
+                      <span className="text-indigo-600 font-semibold">Service Provider:</span>
+                    )}
                     <span>{result.name}</span>
+                    {result.type === 'user' && (
+                      <span className="ml-2 text-xs text-gray-500">
+                        {result.email} ({result.role})
+                      </span>
+                    )}
                   </div>
                 ))}
                 {searchResults.length === 0 && (
