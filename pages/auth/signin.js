@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card';
+import Link from 'next/link';
 
 const signInSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -88,9 +89,12 @@ export default function SignIn() {
               />
               {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
               <div className="flex justify-end mt-1">
-                <a href="/auth/forgot-password" className="text-xs text-blue-600 hover:underline">
+                <Link
+                  href="/auth/forgot-password"
+                  className="text-xs text-blue-600 hover:underline"
+                >
                   Forgot password?
-                </a>
+                </Link>
               </div>
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
