@@ -184,15 +184,25 @@ export default function Layout({ children }) {
                         setShowDropdown(false);
                         setSearch('');
                       } else if (result.type === 'employee') {
-                        toast.info(`Employee: ${result.name}`);
+                        router.push(`/employees/${result.id}`);
+                        setShowDropdown(false);
+                        setSearch('');
                       } else if (result.type === 'cheque') {
-                        toast.info(`Cheque No: ${result.name}`);
+                        router.push(`/cheques/${result.id}`);
+                        setShowDropdown(false);
+                        setSearch('');
                       } else if (result.type === 'department') {
-                        toast.info(`Department: ${result.name}`);
+                        router.push(`/departments/${result.id}`);
+                        setShowDropdown(false);
+                        setSearch('');
                       } else if (result.type === 'user') {
-                        toast.info(`User: ${result.name} (${result.email}, ${result.role})`);
+                        router.push(`/admin/users/${result.id}`);
+                        setShowDropdown(false);
+                        setSearch('');
                       } else if (result.type === 'serviceProvider') {
-                        toast.info(`Service Provider: ${result.name}`);
+                        router.push(`/service-providers/${result.id}`);
+                        setShowDropdown(false);
+                        setSearch('');
                       }
                     }}
                   >
