@@ -1,5 +1,5 @@
 import React from "react";
-import { Pie, Bar, Line } from "react-chartjs-2";
+import dynamic from "next/dynamic";
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -31,6 +31,11 @@ ChartJS.register(
     ArcElement,
     PointElement
 );
+
+// Dynamically import charts to avoid including chart.js in the SSR bundle
+const Pie = dynamic(() => import("react-chartjs-2").then(m => m.Pie), { ssr: false });
+const Bar = dynamic(() => import("react-chartjs-2").then(m => m.Bar), { ssr: false });
+const Line = dynamic(() => import("react-chartjs-2").then(m => m.Line), { ssr: false });
 
 const defaultOptions = {
     responsive: true,

@@ -59,10 +59,10 @@ export const authOptions = {
         token.id = user.id;
         token.role = user.role;
       }
-      // If token already exists but role is missing, fetch from DB
+      // If token already exists but role is missing, avoid DB hit by defaulting to 'user'.
+      // Admin paths are protected by server-side checks.
       if (!token.role && token.id) {
-        const dbUser = await prisma.user.findUnique({ where: { id: token.id } });
-        token.role = dbUser?.role || 'user';
+        token.role = 'user';
       }
       return token;
     },

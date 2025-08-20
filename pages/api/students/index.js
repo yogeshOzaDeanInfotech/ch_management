@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
-import { generateStudentId } from '../../../lib/utils';
+import { generateStudentId } from '../../../lib/server-utils';
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from '../../../lib/audit';
 import { getPaginationParams, buildPaginationMeta } from '../../../lib/api-helpers';
 import { cache, cacheKeyFromRequest } from '../../../lib/cache';
@@ -18,8 +18,15 @@ export default async function handler(req, res) {
   switch (method) {
     case 'GET':
       try {
-        const { departmentId, search, sortBy = 'name', sortOrder = 'asc' } = req.query;
+        const { departmentId, search } = req.query;
         const { page, pageSize, skip, take } = getPaginationParams(req.query);
+        const { ensureSortParams } = await import('../../../lib/api-helpers.js');
+        const { sortBy, sortOrder } = ensureSortParams(
+          req.query.sortBy || 'name',
+          req.query.sortOrder || 'asc',
+          ['studentId', 'name', 'email', 'doj', 'offerCtc', 'qualification', 'createdAt', 'updatedAt'],
+          'name'
+        );
 
         const whereClause = {};
         if (departmentId) whereClause.departmentId = departmentId;

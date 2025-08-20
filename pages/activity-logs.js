@@ -110,6 +110,7 @@ export default function ActivityLogs() {
   const { data: logsData, isLoading, refetch } = useQuery({
     queryKey: ['activity-logs', filters, paginationState],
     queryFn: () => fetchActivityLogs({ ...filters, ...paginationState }),
+    placeholderData: prev => prev,
   });
 
   const handleRefresh = () => {

@@ -42,7 +42,7 @@ export default async function handler(req, res) {
                                 name: true,
                                 createdAt: true,
                                 updatedAt: true,
-                                students: { select: { id: true, name: true } },
+                                _count: { select: { students: true } },
                             },
                             orderBy: { [sortBy]: sortOrder },
                             skip,

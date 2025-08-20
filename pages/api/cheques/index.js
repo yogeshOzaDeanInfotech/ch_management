@@ -17,8 +17,15 @@ export default async function handler(req, res) {
   switch (method) {
     case 'GET':
       try {
-        const { studentId, status, departmentId, search, sortBy = 'issueDate', sortOrder = 'desc' } = req.query;
+        const { studentId, status, departmentId, search } = req.query;
         const { page, pageSize, skip, take } = getPaginationParams(req.query);
+        const { ensureSortParams } = await import('../../../lib/api-helpers.js');
+        const { sortBy, sortOrder } = ensureSortParams(
+          req.query.sortBy || 'issueDate',
+          req.query.sortOrder || 'desc',
+          ['chequeNo', 'issueDate', 'amount', 'status', 'createdAt', 'updatedAt'],
+          'issueDate'
+        );
 
         const whereClause = {};
         if (studentId) whereClause.allocatedStudentId = studentId;

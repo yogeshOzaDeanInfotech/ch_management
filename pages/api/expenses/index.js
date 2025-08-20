@@ -2,6 +2,8 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from '../../../lib/audit';
+import { cache, cacheKeyFromRequest } from '../../../lib/cache';
+import { ensureSortParams, getPaginationParams, buildPaginationMeta } from '../../../lib/api-helpers';
 
 // Generate bill number starting from 00001
 const generateBillNo = async () => {
@@ -30,7 +32,14 @@ export default async function handler(req, res) {
   switch (method) {
     case 'GET':
       try {
-        const { page = 1, pageSize = 10, search, expenseType, sortBy = 'date', sortOrder = 'desc' } = req.query;
+        const { search, expenseType } = req.query;
+        const { page, pageSize, skip, take } = getPaginationParams(req.query);
+        const { sortBy, sortOrder } = ensureSortParams(
+          req.query.sortBy || 'date',
+          req.query.sortOrder || 'desc',
+          ['billNo', 'expenseType', 'billCategory', 'date', 'amount', 'quantity', 'createdAt', 'updatedAt'],
+          'date'
+        );
 
         // Build where clause
         const whereClause = {};
@@ -47,39 +56,36 @@ export default async function handler(req, res) {
           whereClause.expenseType = expenseType;
         }
 
-        // Calculate pagination
-        const skip = (parseInt(page) - 1) * parseInt(pageSize);
-        const take = parseInt(pageSize);
-
-        // Get total count
-        const totalCount = await prisma.expense.count({ where: whereClause });
-
-        // Get expenses with pagination and sorting
-        const expenses = await prisma.expense.findMany({
-          where: whereClause,
-          orderBy: {
-            [sortBy]: sortOrder,
-          },
-          skip,
-          take,
+        const cacheKey = cacheKeyFromRequest(req, `expenses:${page}:${pageSize}:${sortBy}:${sortOrder}:${search || ''}:${expenseType || ''}`);
+        const result = await cache.wrap(cacheKey, 10000, async () => {
+          const [totalCount, expenses] = await prisma.$transaction([
+            prisma.expense.count({ where: whereClause }),
+            prisma.expense.findMany({
+              where: whereClause,
+              select: {
+                id: true,
+                billNo: true,
+                expenseType: true,
+                billCategory: true,
+                date: true,
+                amount: true,
+                quantity: true,
+                gstNo: true,
+                gstAmount: true,
+                remarks: true,
+                // attachments intentionally omitted from list for perf; fetch on demand by id
+                createdAt: true,
+                updatedAt: true,
+              },
+              orderBy: { [sortBy]: sortOrder },
+              skip,
+              take,
+            }),
+          ]);
+          return { expenses, pagination: buildPaginationMeta(totalCount, page, pageSize) };
         });
 
-        // Calculate pagination info
-        const totalPages = Math.ceil(totalCount / take);
-        const hasNextPage = parseInt(page) < totalPages;
-        const hasPreviousPage = parseInt(page) > 1;
-
-        res.status(200).json({
-          expenses,
-          pagination: {
-            currentPage: parseInt(page),
-            totalPages,
-            totalItems: totalCount,
-            itemsPerPage: take,
-            hasNextPage,
-            hasPreviousPage,
-          },
-        });
+        res.status(200).json(result);
       } catch (error) {
         console.error('Error fetching expenses:', error);
         res.status(500).json({ error: 'Internal server error' });

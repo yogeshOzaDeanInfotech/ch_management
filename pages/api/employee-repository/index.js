@@ -2,6 +2,8 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from '../../../lib/audit';
+import { cache, cacheKeyFromRequest } from '../../../lib/cache';
+import { ensureSortParams, getPaginationParams, buildPaginationMeta } from '../../../lib/api-helpers';
 
 // Generate employee ID starting from EMP0001
 const generateEmployeeId = async () => {
@@ -30,12 +32,21 @@ export default async function handler(req, res) {
   switch (method) {
     case 'GET':
       try {
-        const { page = 1, pageSize = 10, search, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+        const { page, pageSize, skip, take } = getPaginationParams(req.query);
+        const { sortBy, sortOrder } = ensureSortParams(
+          req.query.sortBy || 'createdAt',
+          req.query.sortOrder || 'desc',
+          [
+            'employeeId', 'applicantName', 'emailId', 'companyName', 'designation', 'dateOfJoining',
+            'createdAt', 'updatedAt'
+          ],
+          'createdAt'
+        );
 
         // Build where clause
         const whereClause = {};
-        
-        if (search) {
+        if (req.query.search) {
+          const search = req.query.search;
           whereClause.OR = [
             { employeeId: { contains: search, mode: 'insensitive' } },
             { applicantName: { contains: search, mode: 'insensitive' } },
@@ -46,39 +57,39 @@ export default async function handler(req, res) {
           ];
         }
 
-        // Calculate pagination
-        const skip = (parseInt(page) - 1) * parseInt(pageSize);
-        const take = parseInt(pageSize);
-
-        // Get total count
-        const totalCount = await prisma.employeeRepository.count({ where: whereClause });
-
-        // Get employees with pagination and sorting
-        const employees = await prisma.employeeRepository.findMany({
-          where: whereClause,
-          orderBy: {
-            [sortBy]: sortOrder,
-          },
-          skip,
-          take,
+        const cacheKey = cacheKeyFromRequest(req, `employees:${page}:${pageSize}:${sortBy}:${sortOrder}`);
+        const result = await cache.wrap(cacheKey, 10000, async () => {
+          const [totalCount, employees] = await prisma.$transaction([
+            prisma.employeeRepository.count({ where: whereClause }),
+            prisma.employeeRepository.findMany({
+              where: whereClause,
+              select: {
+                id: true,
+                employeeId: true,
+                applicantName: true,
+                contactNumber: true,
+                emailId: true,
+                companyName: true,
+                skillset: true,
+                designation: true,
+                dateOfJoining: true,
+                dateOfRelieving: true,
+                remunerations: true,
+                reportedTo: true,
+                reasonForLeaving: true,
+                exitFormalitiesStatus: true,
+                createdAt: true,
+                updatedAt: true,
+              },
+              orderBy: { [sortBy]: sortOrder },
+              skip,
+              take,
+            }),
+          ]);
+          return { employees, pagination: buildPaginationMeta(totalCount, page, pageSize) };
         });
 
-        // Calculate pagination info
-        const totalPages = Math.ceil(totalCount / take);
-        const hasNextPage = parseInt(page) < totalPages;
-        const hasPreviousPage = parseInt(page) > 1;
-
-        res.status(200).json({
-          employees,
-          pagination: {
-            currentPage: parseInt(page),
-            totalPages,
-            totalItems: totalCount,
-            itemsPerPage: take,
-            hasNextPage,
-            hasPreviousPage,
-          },
-        });
+        res.status(200).json(result);
       } catch (error) {
         console.error('Error fetching employees:', error);
         res.status(500).json({ error: 'Internal server error' });
