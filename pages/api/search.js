@@ -1,6 +1,7 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from './auth/[...nextauth]';
 import { prisma } from '../../lib/prisma';
+import { cache, cacheKeyFromRequest } from '../../lib/cache';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', roles: ['admin'] },
@@ -26,40 +27,61 @@ export default async function handler(req, res) {
     .filter(item => item.name.toLowerCase().includes(q))
     .map(item => ({ type: 'menu', id: item.href, name: item.name, href: item.href }));
 
-  // Students (by name)
-  const students = await prisma.student.findMany({
-    where: { name: { contains: q, mode: 'insensitive' } },
-    select: { id: true, name: true },
-    take: 10,
-  });
+  // Cached parallel entity lookups
+  const key = cacheKeyFromRequest(req, `global-search:${q}`);
+  const { students, cheques, departments, users, serviceProviders, employees } = await cache.wrap(
+    key,
+    10000,
+    async () => {
+      const [students, cheques, departments, users, serviceProviders, employees] = await Promise.all([
+        prisma.student.findMany({
+          where: { name: { contains: q, mode: 'insensitive' } },
+          select: { id: true, name: true },
+          take: 10,
+        }),
+        prisma.cheque.findMany({
+          where: { chequeNo: { contains: q, mode: 'insensitive' } },
+          select: { id: true, chequeNo: true },
+          take: 10,
+        }),
+        prisma.department.findMany({
+          where: { name: { contains: q, mode: 'insensitive' } },
+          select: { id: true, name: true },
+          take: 10,
+        }),
+        prisma.user.findMany({
+          where: { name: { contains: q, mode: 'insensitive' } },
+          select: { id: true, name: true, email: true, role: true },
+          take: 10,
+        }),
+        prisma.serviceProvider.findMany({
+          where: { name: { contains: q, mode: 'insensitive' } },
+          select: { id: true, name: true },
+          take: 10,
+        }),
+        prisma.employeeRepository.findMany({
+          where: {
+            OR: [
+              { applicantName: { contains: q, mode: 'insensitive' } },
+              { employeeId: { contains: q, mode: 'insensitive' } },
+              { companyName: { contains: q, mode: 'insensitive' } },
+            ],
+          },
+          select: { id: true, employeeId: true, applicantName: true, companyName: true },
+          take: 10,
+        }),
+      ]);
+      return { students, cheques, departments, users, serviceProviders, employees };
+    }
+  );
+
   const studentMatches = students.map(emp => ({ type: 'student', id: emp.id, name: emp.name }));
-
-  // Cheques (by cheque number)
-  const cheques = await prisma.cheque.findMany({
-    where: { chequeNo: { contains: q, mode: 'insensitive' } },
-    select: { id: true, chequeNo: true },
-    take: 10,
-  });
   const chequeMatches = cheques.map(chq => ({ type: 'cheque', id: chq.id, name: chq.chequeNo }));
-
-  // Departments (by name)
-  const departments = await prisma.department.findMany({
-    where: { name: { contains: q, mode: 'insensitive' } },
-    select: { id: true, name: true },
-    take: 10,
-  });
   const departmentMatches = departments.map(dept => ({
     type: 'department',
     id: dept.id,
     name: dept.name,
   }));
-
-  // Users (by name)
-  const users = await prisma.user.findMany({
-    where: { name: { contains: q, mode: 'insensitive' } },
-    select: { id: true, name: true, email: true, role: true },
-    take: 10,
-  });
   const userMatches = users.map(u => ({
     type: 'user',
     id: u.id,
@@ -67,31 +89,11 @@ export default async function handler(req, res) {
     email: u.email,
     role: u.role,
   }));
-
-  // Service Providers (by name)
-  const serviceProviders = await prisma.serviceProvider.findMany({
-    where: { name: { contains: q, mode: 'insensitive' } },
-    select: { id: true, name: true },
-    take: 10,
-  });
   const serviceProviderMatches = serviceProviders.map(sp => ({
     type: 'serviceProvider',
     id: sp.id,
     name: sp.name,
   }));
-
-  // Employee Repository (by name, employee ID, or company)
-  const employees = await prisma.employeeRepository.findMany({
-    where: {
-      OR: [
-        { applicantName: { contains: q, mode: 'insensitive' } },
-        { employeeId: { contains: q, mode: 'insensitive' } },
-        { companyName: { contains: q, mode: 'insensitive' } },
-      ],
-    },
-    select: { id: true, employeeId: true, applicantName: true, companyName: true },
-    take: 10,
-  });
   const employeeMatches = employees.map(emp => ({
     type: 'employee',
     id: emp.id,

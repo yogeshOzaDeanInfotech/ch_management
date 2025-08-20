@@ -15,8 +15,14 @@ const departmentSchema = z.object({
   name: z.string().min(1, 'Department name is required').max(100, 'Department name is too long'),
 });
 
-const fetchDepartments = async () => {
-  const response = await fetch('/api/departments');
+const fetchDepartments = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      queryParams.append(key, value);
+    }
+  });
+  const response = await fetch(`/api/departments?${queryParams}`);
   if (!response.ok) throw new Error('Failed to fetch departments');
   return response.json();
 };
@@ -69,13 +75,12 @@ export default function Departments() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
-  const {
-    data: departments,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['departments'],
-    queryFn: fetchDepartments,
+  const [filters, setFilters] = useState({ search: '' });
+  const [paginationState, setPaginationState] = useState({ page: 1, pageSize: 10 });
+
+  const { data: departmentsData, isLoading, refetch } = useQuery({
+    queryKey: ['departments', filters, paginationState],
+    queryFn: () => fetchDepartments({ ...filters, ...paginationState }),
   });
 
   const createMutation = useMutation({
@@ -261,7 +266,7 @@ export default function Departments() {
           <DataTable
             title="Departments"
             description="Organize and manage your company departments"
-            data={departments || []}
+            data={departmentsData?.departments || []}
             columns={columns}
             onEdit={handleEdit}
             onDelete={session?.user?.role === 'admin' ? handleDelete : undefined}
@@ -271,9 +276,15 @@ export default function Departments() {
             onRefresh={handleRefresh}
             loading={isLoading}
             searchable={true}
+            onSearchChange={value => {
+              setFilters(prev => ({ ...prev, search: value }));
+              setPaginationState(prev => ({ ...prev, page: 1 }));
+            }}
             sortable={true}
             paginated={true}
-            pageSize={10}
+            pagination={departmentsData?.pagination}
+            onPageChange={page => setPaginationState(prev => ({ ...prev, page }))}
+            onPageSizeChange={pageSize => setPaginationState({ page: 1, pageSize })}
             emptyMessage="No departments found. Create your first department to get started!"
             className="shadow-xl"
           />

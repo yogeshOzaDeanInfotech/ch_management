@@ -6,6 +6,8 @@ import {
     AUDIT_ACTIONS,
     ENTITY_TYPES,
 } from "../../../lib/audit";
+import { getPaginationParams, buildPaginationMeta } from "../../../lib/api-helpers";
+import { cache, cacheKeyFromRequest } from "../../../lib/cache";
 
 export default async function handler(req, res) {
     const session = await getServerSession(req, res, authOptions);
@@ -19,21 +21,39 @@ export default async function handler(req, res) {
     switch (method) {
         case "GET":
             try {
-                const departments = await prisma.department.findMany({
-                    include: {
-                        students: {
+                const { search, sortBy = "name", sortOrder = "asc" } = req.query;
+                const { page, pageSize, skip, take } = getPaginationParams(req.query);
+
+                const whereClause = {};
+                if (search) {
+                    whereClause.OR = [
+                        { name: { contains: search, mode: "insensitive" } },
+                    ];
+                }
+
+                const cacheKey = cacheKeyFromRequest(req, `departments:${page}:${pageSize}:${sortBy}:${sortOrder}`);
+                const result = await cache.wrap(cacheKey, 15000, async () => {
+                    const [totalCount, departments] = await prisma.$transaction([
+                        prisma.department.count({ where: whereClause }),
+                        prisma.department.findMany({
+                            where: whereClause,
                             select: {
                                 id: true,
                                 name: true,
+                                createdAt: true,
+                                updatedAt: true,
+                                students: { select: { id: true, name: true } },
                             },
-                        },
-                    },
-                    orderBy: {
-                        name: "asc",
-                    },
+                            orderBy: { [sortBy]: sortOrder },
+                            skip,
+                            take,
+                        }),
+                    ]);
+
+                    return { departments, pagination: buildPaginationMeta(totalCount, page, pageSize) };
                 });
 
-                res.status(200).json(departments);
+                res.status(200).json(result);
             } catch (error) {
                 console.error("Error fetching departments:", error);
                 res.status(500).json({ error: "Internal server error" });

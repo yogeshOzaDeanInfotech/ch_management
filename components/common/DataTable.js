@@ -31,6 +31,11 @@ export default function DataTable({
   onRefresh,
   onExport,
   onRowClick,
+  // new optional server pagination/search props
+  pagination,
+  onPageChange,
+  onPageSizeChange,
+  onSearchChange,
   actions = true,
   searchable = true,
   sortable = true,
@@ -47,8 +52,13 @@ export default function DataTable({
   });
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Filter data based on search term
+  const pageSizeDerived = pagination?.itemsPerPage || pageSize;
+  const isServerPaginated = Boolean(pagination) && typeof onPageChange === 'function';
+  const effectiveCurrentPage = isServerPaginated ? (pagination.currentPage || 1) : currentPage;
+
+  // Filter data based on search term (only client-side when no handler provided)
   const filteredData = useMemo(() => {
+    if (typeof onSearchChange === 'function') return data;
     if (!searchTerm) return data;
 
     return data.filter(item =>
@@ -58,7 +68,7 @@ export default function DataTable({
         return value.toString().toLowerCase().includes(searchTerm.toLowerCase());
       })
     );
-  }, [data, searchTerm, columns]);
+  }, [data, searchTerm, columns, onSearchChange]);
 
   // Sort data
   const sortedData = useMemo(() => {
@@ -74,18 +84,25 @@ export default function DataTable({
     });
   }, [filteredData, sortConfig]);
 
-  // Paginate data
+  // Paginate data (client-side only)
   const paginatedData = useMemo(() => {
     if (!paginated) return sortedData;
+    if (isServerPaginated) return sortedData;
 
-    const startIndex = (currentPage - 1) * pageSize;
-    return sortedData.slice(startIndex, startIndex + pageSize);
-  }, [sortedData, currentPage, pageSize, paginated]);
+    const startIndex = (effectiveCurrentPage - 1) * pageSizeDerived;
+    return sortedData.slice(startIndex, startIndex + pageSizeDerived);
+  }, [sortedData, effectiveCurrentPage, pageSizeDerived, paginated, isServerPaginated]);
 
   // Calculate pagination info
-  const totalPages = Math.ceil(sortedData.length / pageSize);
-  const startIndex = (currentPage - 1) * pageSize + 1;
-  const endIndex = Math.min(currentPage * pageSize, sortedData.length);
+  const totalPages = isServerPaginated
+    ? pagination.totalPages || 1
+    : Math.ceil(sortedData.length / pageSizeDerived);
+  const startIndex = isServerPaginated
+    ? (effectiveCurrentPage - 1) * pageSizeDerived + 1
+    : (effectiveCurrentPage - 1) * pageSizeDerived + 1;
+  const endIndex = isServerPaginated
+    ? Math.min(effectiveCurrentPage * pageSizeDerived, pagination.totalItems || 0)
+    : Math.min(effectiveCurrentPage * pageSizeDerived, sortedData.length);
 
   const handleSort = key => {
     if (!sortable) return;
@@ -110,15 +127,28 @@ export default function DataTable({
     );
   };
 
-  const handlePageChange = page => {
-    setCurrentPage(page);
+  const handlePageChangeInternal = page => {
+    if (isServerPaginated) {
+      onPageChange?.(page);
+    } else {
+      setCurrentPage(page);
+    }
+  };
+
+  const handlePageSizeChangeInternal = e => {
+    const newSize = parseInt(e.target.value, 10) || pageSizeDerived;
+    if (isServerPaginated) {
+      onPageSizeChange?.(newSize);
+    } else {
+      setCurrentPage(1);
+    }
   };
 
   const getPaginationButtons = () => {
     const buttons = [];
     const maxButtons = 5;
 
-    let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+    let startPage = Math.max(1, effectiveCurrentPage - Math.floor(maxButtons / 2));
     let endPage = Math.min(totalPages, startPage + maxButtons - 1);
 
     if (endPage - startPage + 1 < maxButtons) {
@@ -129,11 +159,11 @@ export default function DataTable({
       buttons.push(
         <Button
           key={i}
-          variant={currentPage === i ? 'default' : 'outline'}
+          variant={effectiveCurrentPage === i ? 'default' : 'outline'}
           size="sm"
-          onClick={() => handlePageChange(i)}
+          onClick={() => handlePageChangeInternal(i)}
           className={`min-w-[40px] transition-all duration-200 ${
-            currentPage === i
+            effectiveCurrentPage === i
               ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md'
               : 'hover:bg-gray-100'
           }`}
@@ -237,7 +267,10 @@ export default function DataTable({
               <Input
                 placeholder="Search..."
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
+                onChange={e => {
+                  setSearchTerm(e.target.value);
+                  if (typeof onSearchChange === 'function') onSearchChange(e.target.value);
+                }}
                 className="pl-10 pr-4 py-2 border-2 border-gray-200 focus:border-blue-500 transition-colors duration-200 rounded-lg"
               />
             </div>
@@ -276,8 +309,8 @@ export default function DataTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedData.length > 0 ? (
-                paginatedData.map((item, index) => (
+              {(isServerPaginated ? data : paginatedData).length > 0 ? (
+                (isServerPaginated ? data : paginatedData).map((item, index) => (
                   <TableRow
                     key={index}
                     className={`hover:bg-blue-50/50 transition-colors duration-200 border-b border-gray-100 ${
@@ -353,18 +386,27 @@ export default function DataTable({
         </div>
 
         {/* Pagination */}
-        {paginated && totalPages > 1 && (
+        {paginated && (
           <div className="mt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="text-sm text-gray-600">
-              Showing {startIndex} to {endIndex} of {sortedData.length} entries
+              Showing {startIndex} to {endIndex} of {isServerPaginated ? (pagination.totalItems || 0) : sortedData.length} entries
             </div>
 
             <div className="flex items-center gap-2">
+              <select
+                className="border rounded px-2 py-1 text-sm"
+                value={pageSizeDerived}
+                onChange={handlePageSizeChangeInternal}
+              >
+                {[10, 20, 50, 100].map((size) => (
+                  <option key={size} value={size}>{size}/page</option>
+                ))}
+              </select>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
+                onClick={() => handlePageChangeInternal(effectiveCurrentPage - 1)}
+                disabled={effectiveCurrentPage === 1}
                 className="hover:bg-gray-100 transition-colors duration-200"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -375,8 +417,8 @@ export default function DataTable({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
+                onClick={() => handlePageChangeInternal(effectiveCurrentPage + 1)}
+                disabled={effectiveCurrentPage === totalPages}
                 className="hover:bg-gray-100 transition-colors duration-200"
               >
                 <ChevronRight className="h-4 w-4" />

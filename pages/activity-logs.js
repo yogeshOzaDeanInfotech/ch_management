@@ -21,8 +21,14 @@ import {
 } from 'lucide-react';
 import { formatDateTime } from '../lib/utils';
 
-const fetchActivityLogs = async () => {
-  const response = await fetch('/api/activity-logs');
+const fetchActivityLogs = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      queryParams.append(key, value);
+    }
+  });
+  const response = await fetch(`/api/activity-logs?${queryParams}`);
   if (!response.ok) throw new Error('Failed to fetch activity logs');
   return response.json();
 };
@@ -98,13 +104,12 @@ const getEntityColor = entityType => {
 export default function ActivityLogs() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
-  const {
-    data: activityLogs,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['activity-logs'],
-    queryFn: fetchActivityLogs,
+  const [filters, setFilters] = useState({ search: '' });
+  const [paginationState, setPaginationState] = useState({ page: 1, pageSize: 20 });
+
+  const { data: logsData, isLoading, refetch } = useQuery({
+    queryKey: ['activity-logs', filters, paginationState],
+    queryFn: () => fetchActivityLogs({ ...filters, ...paginationState }),
   });
 
   const handleRefresh = () => {
@@ -214,14 +219,20 @@ export default function ActivityLogs() {
           <DataTable
             title="Activity Logs"
             description="Track all user actions and system activities"
-            data={activityLogs || []}
+            data={logsData?.activityLogs || []}
             columns={columns}
             onRefresh={handleRefresh}
             loading={isLoading}
             searchable={true}
+            onSearchChange={value => {
+              setFilters(prev => ({ ...prev, search: value }));
+              setPaginationState(prev => ({ ...prev, page: 1 }));
+            }}
             sortable={true}
             paginated={true}
-            pageSize={20}
+            pagination={logsData?.pagination}
+            onPageChange={page => setPaginationState(prev => ({ ...prev, page }))}
+            onPageSizeChange={pageSize => setPaginationState({ page: 1, pageSize })}
             emptyMessage="No activity logs found. Activity logs will appear here as users perform actions."
             className="shadow-xl"
           />

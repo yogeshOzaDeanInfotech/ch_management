@@ -69,16 +69,23 @@ const studentSchema = z.object({
     .optional(),
 });
 
-const fetchStudents = async () => {
-  const response = await fetch('/api/students');
+const fetchStudents = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      queryParams.append(key, value);
+    }
+  });
+  const response = await fetch(`/api/students?${queryParams}`);
   if (!response.ok) throw new Error('Failed to fetch students');
   return response.json();
 };
 
 const fetchDepartments = async () => {
-  const response = await fetch('/api/departments');
+  const response = await fetch('/api/departments?page=1&pageSize=1000');
   if (!response.ok) throw new Error('Failed to fetch departments');
-  return response.json();
+  const data = await response.json();
+  return Array.isArray(data) ? data : data.departments;
 };
 
 const createStudent = async data => {
@@ -149,13 +156,12 @@ export default function Students() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
-  const {
-    data: students,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['students'],
-    queryFn: fetchStudents,
+  const [filters, setFilters] = useState({ search: '' });
+  const [paginationState, setPaginationState] = useState({ page: 1, pageSize: 10 });
+
+  const { data: studentsData, isLoading, refetch } = useQuery({
+    queryKey: ['students', filters, paginationState],
+    queryFn: () => fetchStudents({ ...filters, ...paginationState }),
   });
 
   const { data: departments } = useQuery({
@@ -561,7 +567,7 @@ export default function Students() {
         <DataTable
           title="Students"
           description="Manage your students and their details"
-          data={students || []}
+          data={studentsData?.students || []}
           columns={columns}
           onEdit={handleEdit}
           onDelete={session?.user?.role === 'admin' ? handleDelete : undefined}
@@ -571,9 +577,15 @@ export default function Students() {
           onRefresh={handleRefresh}
           loading={isLoading}
           searchable={true}
+          onSearchChange={value => {
+            setFilters(prev => ({ ...prev, search: value }));
+            setPaginationState(prev => ({ ...prev, page: 1 }));
+          }}
           sortable={true}
           paginated={true}
-          pageSize={10}
+          pagination={studentsData?.pagination}
+          onPageChange={page => setPaginationState(prev => ({ ...prev, page }))}
+          onPageSizeChange={pageSize => setPaginationState({ page: 1, pageSize })}
           emptyMessage="No students found. Add your first student to get started!"
           className="shadow-xl"
         />

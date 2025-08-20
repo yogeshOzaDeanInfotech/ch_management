@@ -10,6 +10,8 @@ import { toast } from 'react-toastify';
 export default function UserManagement() {
   const { data: session } = useSession();
   const [users, setUsers] = useState([]);
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, totalItems: 0, itemsPerPage: 10 });
+  const [filters, setFilters] = useState({ search: '' });
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -24,11 +26,22 @@ export default function UserManagement() {
     if (session?.user?.role === 'admin') fetchUsers();
   }, [session]);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (params = {}) => {
     setLoading(true);
-    const res = await fetch('/api/users');
+    const queryParams = new URLSearchParams();
+    Object.entries({ page: pagination.currentPage, pageSize: pagination.itemsPerPage, ...filters, ...params }).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') queryParams.append(k, v);
+    });
+    const res = await fetch(`/api/users?${queryParams}`);
     if (res.ok) {
-      setUsers(await res.json());
+      const body = await res.json();
+      if (Array.isArray(body)) {
+        // backward compatibility
+        setUsers(body);
+      } else {
+        setUsers(body.users || []);
+        if (body.pagination) setPagination(body.pagination);
+      }
     } else {
       toast.error('Failed to fetch users');
     }
@@ -112,7 +125,7 @@ export default function UserManagement() {
     if (res.ok) {
       toast.success('User deleted');
       setDeleteDialogOpen(false);
-      fetchUsers();
+      fetchUsers({ page: 1 });
     } else {
       const err = await res.json();
       toast.error(err.error || 'Failed to delete user');
@@ -150,9 +163,22 @@ export default function UserManagement() {
           onAdd={handleAdd}
           loading={loading}
           searchable={true}
+          onSearchChange={value => {
+            setFilters(prev => ({ ...prev, search: value }));
+            setPagination(prev => ({ ...prev, currentPage: 1 }));
+            fetchUsers({ page: 1, search: value });
+          }}
           sortable={true}
           paginated={true}
-          pageSize={10}
+          pagination={pagination}
+          onPageChange={(page) => {
+            setPagination(prev => ({ ...prev, currentPage: page }));
+            fetchUsers({ page });
+          }}
+          onPageSizeChange={(pageSize) => {
+            setPagination(prev => ({ ...prev, itemsPerPage: pageSize, currentPage: 1 }));
+            fetchUsers({ pageSize, page: 1 });
+          }}
           emptyMessage="No users found."
           className="shadow-xl"
         />

@@ -65,16 +65,24 @@ const chequeSchema = z
     }
   });
 
-const fetchCheques = async () => {
-  const response = await fetch('/api/cheques');
+const fetchCheques = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      queryParams.append(key, value);
+    }
+  });
+  const response = await fetch(`/api/cheques?${queryParams}`);
   if (!response.ok) throw new Error('Failed to fetch cheques');
   return response.json();
 };
 
 const fetchStudents = async () => {
-  const response = await fetch('/api/students');
+  const response = await fetch('/api/students?page=1&pageSize=1000');
   if (!response.ok) throw new Error('Failed to fetch students');
-  return response.json();
+  const data = await response.json();
+  // Support both old array shape and new paginated shape
+  return Array.isArray(data) ? data : data.students;
 };
 
 const createCheque = async data => {
@@ -145,13 +153,12 @@ export default function Cheques() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
-  const {
-    data: cheques,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['cheques'],
-    queryFn: fetchCheques,
+  const [filters, setFilters] = useState({ search: '' });
+  const [paginationState, setPaginationState] = useState({ page: 1, pageSize: 10 });
+
+  const { data: chequesData, isLoading, refetch } = useQuery({
+    queryKey: ['cheques', filters, paginationState],
+    queryFn: () => fetchCheques({ ...filters, ...paginationState }),
   });
 
   const { data: students } = useQuery({
@@ -162,18 +169,20 @@ export default function Cheques() {
   const { data: departments } = useQuery({
     queryKey: ['departments'],
     queryFn: async () => {
-      const response = await fetch('/api/departments');
+      const response = await fetch('/api/departments?page=1&pageSize=1000');
       if (!response.ok) throw new Error('Failed to fetch departments');
-      return response.json();
+      const data = await response.json();
+      return Array.isArray(data) ? data : data.departments;
     },
   });
 
   const { data: serviceProviders } = useQuery({
     queryKey: ['service-providers'],
     queryFn: async () => {
-      const response = await fetch('/api/service-providers');
+      const response = await fetch('/api/service-providers?page=1&pageSize=1000');
       if (!response.ok) throw new Error('Failed to fetch service providers');
-      return response.json();
+      const data = await response.json();
+      return Array.isArray(data) ? data : data.serviceProviders;
     },
   });
 
@@ -564,7 +573,7 @@ export default function Cheques() {
           <DataTable
             title="Cheques"
             description="cheque tracking and status"
-            data={cheques || []}
+            data={chequesData?.cheques || []}
             columns={columns}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -574,9 +583,15 @@ export default function Cheques() {
             onRefresh={handleRefresh}
             loading={isLoading}
             searchable={true}
+            onSearchChange={value => {
+              setFilters(prev => ({ ...prev, search: value }));
+              setPaginationState(prev => ({ ...prev, page: 1 }));
+            }}
             sortable={true}
             paginated={true}
-            pageSize={10}
+            pagination={chequesData?.pagination}
+            onPageChange={page => setPaginationState(prev => ({ ...prev, page }))}
+            onPageSizeChange={pageSize => setPaginationState({ page: 1, pageSize })}
             emptyMessage="No cheques found. Use bulk create to add cheques!"
             className="shadow-xl"
           />
