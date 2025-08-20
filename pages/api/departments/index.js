@@ -21,7 +21,7 @@ export default async function handler(req, res) {
             try {
                 const departments = await prisma.department.findMany({
                     include: {
-                        employees: {
+                        students: {
                             select: {
                                 id: true,
                                 name: true,

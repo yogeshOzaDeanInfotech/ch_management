@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   switch (method) {
     case 'GET':
       try {
-        const employee = await prisma.employee.findUnique({
+        const student = await prisma.student.findUnique({
           where: { id },
           include: {
             department: {
@@ -36,13 +36,13 @@ export default async function handler(req, res) {
           },
         });
 
-        if (!employee) {
-          return res.status(404).json({ error: 'Employee not found' });
+        if (!student) {
+          return res.status(404).json({ error: 'Student not found' });
         }
 
-        res.status(200).json(employee);
+        res.status(200).json(student);
       } catch (error) {
-        console.error('Error fetching employee:', error);
+        console.error('Error fetching student:', error);
         res.status(500).json({ error: 'Internal server error' });
       }
       break;
@@ -76,15 +76,15 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'Name and department are required' });
         }
 
-        const existingEmployee = await prisma.employee.findUnique({
+        const existingStudent = await prisma.student.findUnique({
           where: { id },
           include: {
             department: true,
           },
         });
 
-        if (!existingEmployee) {
-          return res.status(404).json({ error: 'Employee not found' });
+        if (!existingStudent) {
+          return res.status(404).json({ error: 'Student not found' });
         }
 
         // Check if department exists
@@ -97,7 +97,7 @@ export default async function handler(req, res) {
         }
 
         // Prepare data object, only including non-empty values for unique fields
-        const employeeData = {
+        const studentData = {
           name: name.trim(),
           mobile: mobile || null,
           doj: doj ? new Date(doj) : null,
@@ -119,45 +119,45 @@ export default async function handler(req, res) {
 
         // Only include unique fields if they have non-empty string values
         if (email && typeof email === 'string' && email.trim()) {
-          employeeData.email = email.trim();
+          studentData.email = email.trim();
         }
         if (aadhar && typeof aadhar === 'string' && aadhar.trim()) {
-          employeeData.aadhar = aadhar.trim();
+          studentData.aadhar = aadhar.trim();
         }
         if (pan && typeof pan === 'string' && pan.trim()) {
-          employeeData.pan = pan.trim();
+          studentData.pan = pan.trim();
         }
 
-        // Check for duplicates manually (excluding current employee)
+        // Check for duplicates manually (excluding current student)
         const duplicateChecks = [];
 
-        if (employeeData.email) {
+        if (studentData.email) {
           duplicateChecks.push(
-            prisma.employee.findFirst({
+            prisma.student.findFirst({
               where: {
-                email: employeeData.email,
+                email: studentData.email,
                 id: { not: id },
               },
             })
           );
         }
 
-        if (employeeData.aadhar) {
+        if (studentData.aadhar) {
           duplicateChecks.push(
-            prisma.employee.findFirst({
+            prisma.student.findFirst({
               where: {
-                aadhar: employeeData.aadhar,
+                aadhar: studentData.aadhar,
                 id: { not: id },
               },
             })
           );
         }
 
-        if (employeeData.pan) {
+        if (studentData.pan) {
           duplicateChecks.push(
-            prisma.employee.findFirst({
+            prisma.student.findFirst({
               where: {
-                pan: employeeData.pan,
+                pan: studentData.pan,
                 id: { not: id },
               },
             })
@@ -168,29 +168,29 @@ export default async function handler(req, res) {
 
         for (let i = 0; i < duplicates.length; i++) {
           if (duplicates[i]) {
-            if (employeeData.email && duplicates[i].email === employeeData.email) {
+            if (studentData.email && duplicates[i].email === studentData.email) {
               return res.status(400).json({
-                error: 'Employee with this email already exists. Please use a different email.',
+                error: 'Student with this email already exists. Please use a different email.',
               });
             }
-            if (employeeData.aadhar && duplicates[i].aadhar === employeeData.aadhar) {
+            if (studentData.aadhar && duplicates[i].aadhar === studentData.aadhar) {
               return res.status(400).json({
                 error:
-                  'Employee with this Aadhaar number already exists. Please use a different Aadhaar number.',
+                  'Student with this Aadhaar number already exists. Please use a different Aadhaar number.',
               });
             }
-            if (employeeData.pan && duplicates[i].pan === employeeData.pan) {
+            if (studentData.pan && duplicates[i].pan === studentData.pan) {
               return res.status(400).json({
                 error:
-                  'Employee with this PAN number already exists. Please use a different PAN number.',
+                  'Student with this PAN number already exists. Please use a different PAN number.',
               });
             }
           }
         }
 
-        const employee = await prisma.employee.update({
+        const student = await prisma.student.update({
           where: { id },
-          data: employeeData,
+          data: studentData,
           include: {
             department: {
               select: {
@@ -205,29 +205,29 @@ export default async function handler(req, res) {
         await createAuditLog(
           session.user.id,
           AUDIT_ACTIONS.UPDATE,
-          ENTITY_TYPES.EMPLOYEE,
-          employee.id,
+          ENTITY_TYPES.STUDENT,
+          student.id,
           {
-            name: employee.name,
-            oldDepartment: existingEmployee.department.name,
+            name: student.name,
+            oldDepartment: existingStudent.department.name,
             newDepartment: department.name,
           }
         );
 
-        res.status(200).json(employee);
+        res.status(200).json(student);
       } catch (error) {
-        console.error('Error updating employee:', error);
+        console.error('Error updating student:', error);
         res.status(500).json({ error: 'Internal server error' });
       }
       break;
 
     case 'DELETE':
-      // Only admin can delete employees
+      // Only admin can delete students
       if (session.user.role !== 'admin') {
-        return res.status(403).json({ error: 'Forbidden: Only admin can delete employees' });
+        return res.status(403).json({ error: 'Forbidden: Only admin can delete students' });
       }
       try {
-        const existingEmployee = await prisma.employee.findUnique({
+        const existingStudent = await prisma.student.findUnique({
           where: { id },
           include: {
             department: true,
@@ -235,32 +235,32 @@ export default async function handler(req, res) {
           },
         });
 
-        if (!existingEmployee) {
-          return res.status(404).json({ error: 'Employee not found' });
+        if (!existingStudent) {
+          return res.status(404).json({ error: 'Student not found' });
         }
 
-        if (existingEmployee.cheques.length > 0) {
+        if (existingStudent.cheques.length > 0) {
           return res.status(400).json({
             error:
-              'Cannot delete employee with assigned cheques. Please reassign or remove cheques first.',
+              'Cannot delete student with assigned cheques. Please reassign or remove cheques first.',
           });
         }
 
-        await prisma.employee.delete({
+        await prisma.student.delete({
           where: { id },
         });
 
         // Create audit log
-        await createAuditLog(session.user.id, AUDIT_ACTIONS.DELETE, ENTITY_TYPES.EMPLOYEE, id, {
-          name: existingEmployee.name,
-          department: existingEmployee.department.name,
+        await createAuditLog(session.user.id, AUDIT_ACTIONS.DELETE, ENTITY_TYPES.STUDENT, id, {
+          name: existingStudent.name,
+          department: existingStudent.department.name,
         });
 
         res.status(200).json({
-          message: 'Employee deleted successfully',
+          message: 'Student deleted successfully',
         });
       } catch (error) {
-        console.error('Error deleting employee:', error);
+        console.error('Error deleting student:', error);
         res.status(500).json({ error: 'Internal server error' });
       }
       break;

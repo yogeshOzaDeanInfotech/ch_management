@@ -19,7 +19,7 @@ export default async function handler(req, res) {
         const department = await prisma.department.findUnique({
           where: { id },
           include: {
-            employees: {
+            students: {
               select: {
                 id: true,
                 name: true,
@@ -96,7 +96,7 @@ export default async function handler(req, res) {
         const existingDepartment = await prisma.department.findUnique({
           where: { id },
           include: {
-            employees: true,
+            students: true,
           },
         });
 
@@ -104,10 +104,10 @@ export default async function handler(req, res) {
           return res.status(404).json({ error: 'Department not found' });
         }
 
-        if (existingDepartment.employees.length > 0) {
+        if (existingDepartment.students.length > 0) {
           return res.status(400).json({
             error:
-              'Cannot delete department with employees. Please reassign or remove employees first.',
+              'Cannot delete department with students. Please reassign or remove students first.',
           });
         }
 

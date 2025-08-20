@@ -69,9 +69,9 @@ const fetchDepartments = async () => {
   return response.json();
 };
 
-const fetchEmployees = async () => {
-  const response = await fetch('/api/employees');
-  if (!response.ok) throw new Error('Failed to fetch employees');
+const fetchStudents = async () => {
+  const response = await fetch('/api/students');
+  if (!response.ok) throw new Error('Failed to fetch students');
   return response.json();
 };
 
@@ -119,7 +119,7 @@ export default function Dashboard() {
   const [filters, setFilters] = useState({
     period: 'all',
     departmentId: 'all',
-    employeeId: 'all',
+    studentId: 'all',
     status: 'all',
     serviceProviderId: 'all',
     bankName: 'all',
@@ -150,9 +150,9 @@ export default function Dashboard() {
     queryFn: fetchDepartments,
   });
 
-  const { data: employees } = useQuery({
-    queryKey: ['employees'],
-    queryFn: fetchEmployees,
+  const { data: students } = useQuery({
+    queryKey: ['students'],
+    queryFn: fetchStudents,
   });
 
   const { data: banks } = useQuery({
@@ -165,11 +165,11 @@ export default function Dashboard() {
     queryFn: fetchServiceProviders,
   });
 
-  // Filter employees by selected department
-  const filteredEmployees = useMemo(() => {
-    if (!employees || filters.departmentId === 'all') return employees;
-    return employees.filter(emp => emp.departmentId === filters.departmentId);
-  }, [employees, filters.departmentId]);
+  // Filter students by selected department
+  const filteredStudents = useMemo(() => {
+    if (!students || filters.departmentId === 'all') return students;
+    return students.filter(emp => emp.departmentId === filters.departmentId);
+  }, [students, filters.departmentId]);
 
   // Prepare chart data
   const pieChartData = stats?.chequesByStatus
@@ -289,7 +289,7 @@ export default function Dashboard() {
     setFilters({
       period: 'all',
       departmentId: 'all',
-      employeeId: 'all',
+      studentId: 'all',
       status: 'all',
       serviceProviderId: 'all',
       bankName: 'all',
@@ -320,13 +320,13 @@ export default function Dashboard() {
       render: item => formatCurrency(item.amount),
     },
     {
-      key: 'employeeName',
-      header: 'Employee',
+      key: 'studentName',
+      header: 'Student',
       sortable: true,
       render: item => (
         <div className="flex items-center gap-2">
           <User className="h-3 w-3 text-gray-500" />
-          {item.allocatedEmployee?.name || 'Not Assigned'}
+          {item.allocatedStudent?.name || 'Not Assigned'}
         </div>
       ),
     },
@@ -337,7 +337,7 @@ export default function Dashboard() {
       render: item => (
         <div className="flex items-center gap-2">
           <Building2 className="h-3 w-3 text-gray-500" />
-          {item.allocatedEmployee?.department?.name || 'N/A'}
+          {item.allocatedStudent?.department?.name || 'N/A'}
         </div>
       ),
     },
@@ -418,7 +418,7 @@ export default function Dashboard() {
       const headers = [
         'Cheque No',
         'Amount',
-        'Employee',
+        'Student',
         'Department',
         'Service Provider',
         'Status',
@@ -431,8 +431,8 @@ export default function Dashboard() {
         ...exportData.recentCheques.map(cheque => [
           cheque.chequeNo,
           cheque.amount || 0,
-          cheque.allocatedEmployee?.name || '',
-          cheque.allocatedEmployee?.department?.name || '',
+          cheque.allocatedStudent?.name || '',
+          cheque.allocatedStudent?.department?.name || '',
           cheque.serviceProvider?.name || 'Not Assigned',
           statusLabels[cheque.status] || cheque.status,
           formatDateForExcel(cheque.issueDate),
@@ -447,7 +447,7 @@ export default function Dashboard() {
       const columnWidths = [
         { wch: 12 }, // Cheque No
         { wch: 15 }, // Amount
-        { wch: 20 }, // Employee
+        { wch: 20 }, // Student
         { wch: 18 }, // Department
         { wch: 20 }, // Service Provider
         { wch: 12 }, // Status
@@ -519,7 +519,7 @@ export default function Dashboard() {
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
-              Welcome to NWS Finance Manager System Dashboard
+              Welcome to NWS Soft Application System
             </h1>
             <p className="text-gray-600 mt-1">Comprehensive financial management and analytics</p>
           </div>
@@ -600,19 +600,19 @@ export default function Dashboard() {
                   </Select>
                 </div>
 
-                {/* Employee Filter */}
+                {/* Student Filter */}
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Employee</label>
+                  <label className="text-sm font-medium">Student</label>
                   <Select
-                    value={filters.employeeId}
-                    onValueChange={value => handleFilterChange('employeeId', value)}
+                    value={filters.studentId}
+                    onValueChange={value => handleFilterChange('studentId', value)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="All Employees" />
+                      <SelectValue placeholder="All Students" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Employees</SelectItem>
-                      {filteredEmployees?.map(emp => (
+                      <SelectItem value="all">All Students</SelectItem>
+                      {filteredStudents?.map(emp => (
                         <SelectItem key={emp.id} value={emp.id}>
                           {emp.name}
                         </SelectItem>

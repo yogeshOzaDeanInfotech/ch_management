@@ -13,6 +13,7 @@ import { AvatarUpload } from '../components/forms/avatar-upload';
 import { DocumentUpload } from '../components/forms/document-upload';
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../components/ui/tooltip';
 import {
   User,
@@ -32,11 +33,13 @@ import {
   Upload,
   AlertCircle,
   IndianRupee,
+  Download,
+  FileText,
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
 import { useSession } from 'next-auth/react';
 
-const employeeSchema = z.object({
+const studentSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   mobile: z.string().optional(),
   email: z.string().email('Invalid email').optional().or(z.literal('')),
@@ -66,9 +69,9 @@ const employeeSchema = z.object({
     .optional(),
 });
 
-const fetchEmployees = async () => {
-  const response = await fetch('/api/employees');
-  if (!response.ok) throw new Error('Failed to fetch employees');
+const fetchStudents = async () => {
+  const response = await fetch('/api/students');
+  if (!response.ok) throw new Error('Failed to fetch students');
   return response.json();
 };
 
@@ -78,40 +81,40 @@ const fetchDepartments = async () => {
   return response.json();
 };
 
-const createEmployee = async data => {
+const createStudent = async data => {
   console.log('worked');
-  const response = await fetch('/api/employees', {
+  const response = await fetch('/api/students', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.error || 'Failed to create employee');
+    throw new Error(error.error || 'Failed to create student');
   }
   return response.json();
 };
 
-const updateEmployee = async ({ id, data }) => {
-  const response = await fetch(`/api/employees/${id}`, {
+const updateStudent = async ({ id, data }) => {
+  const response = await fetch(`/api/students/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.error || 'Failed to update employee');
+    throw new Error(error.error || 'Failed to update student');
   }
   return response.json();
 };
 
-const deleteEmployee = async id => {
-  const response = await fetch(`/api/employees/${id}`, {
+const deleteStudent = async id => {
+  const response = await fetch(`/api/students/${id}`, {
     method: 'DELETE',
   });
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.error || 'Failed to delete employee');
+    throw new Error(error.error || 'Failed to delete student');
   }
   return response.json();
 };
@@ -133,11 +136,13 @@ const uploadFile = async file => {
   return data.urls[0];
 };
 
-export default function Employees() {
+export default function Students() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingEmployee, setEditingEmployee] = useState(null);
+  const [editingStudent, setEditingStudent] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [employeeToDelete, setEmployeeToDelete] = useState(null);
+  const [studentToDelete, setStudentToDelete] = useState(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [viewingStudent, setViewingStudent] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [otherFiles, setOtherFiles] = useState([]);
 
@@ -145,12 +150,12 @@ export default function Employees() {
   const { data: session } = useSession();
 
   const {
-    data: employees,
+    data: students,
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ['employees'],
-    queryFn: fetchEmployees,
+    queryKey: ['students'],
+    queryFn: fetchStudents,
   });
 
   const { data: departments } = useQuery({
@@ -159,12 +164,12 @@ export default function Employees() {
   });
 
   const createMutation = useMutation({
-    mutationFn: createEmployee,
+    mutationFn: createStudent,
     onSuccess: () => {
-      queryClient.invalidateQueries(['employees']);
+      queryClient.invalidateQueries(['students']);
       setIsDialogOpen(false);
       reset();
-      toast.success('👤 Employee created successfully!', {
+      toast.success('👤 Student created successfully!', {
         position: 'top-right',
         autoClose: 3000,
       });
@@ -178,13 +183,13 @@ export default function Employees() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: updateEmployee,
+    mutationFn: updateStudent,
     onSuccess: () => {
-      queryClient.invalidateQueries(['employees']);
+      queryClient.invalidateQueries(['students']);
       setIsDialogOpen(false);
-      setEditingEmployee(null);
+      setEditingStudent(null);
       reset();
-      toast.success('✅ Employee updated successfully!', {
+      toast.success('✅ Student updated successfully!', {
         position: 'top-right',
         autoClose: 3000,
       });
@@ -198,12 +203,12 @@ export default function Employees() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteEmployee,
+    mutationFn: deleteStudent,
     onSuccess: () => {
-      queryClient.invalidateQueries(['employees']);
+      queryClient.invalidateQueries(['students']);
       setDeleteDialogOpen(false);
-      setEmployeeToDelete(null);
-      toast.success('🗑️ Employee deleted successfully!', {
+      setStudentToDelete(null);
+      toast.success('🗑️ Student deleted successfully!', {
         position: 'top-right',
         autoClose: 3000,
       });
@@ -217,7 +222,7 @@ export default function Employees() {
   });
 
   const formMethods = useForm({
-    resolver: zodResolver(employeeSchema),
+    resolver: zodResolver(studentSchema),
   });
 
   const {
@@ -270,40 +275,40 @@ export default function Employees() {
       otherFiles: otherFiles,
     };
 
-    if (editingEmployee) {
-      updateMutation.mutate({ id: editingEmployee.id, data: cleanData });
+    if (editingStudent) {
+      updateMutation.mutate({ id: editingStudent.id, data: cleanData });
     } else {
       createMutation.mutate(cleanData);
     }
   };
 
-  const handleEdit = employee => {
-    setEditingEmployee(employee);
+  const handleEdit = student => {
+    setEditingStudent(student);
     const formData = {
-      name: employee.name || '',
-      mobile: employee.mobile || '',
-      email: employee.email || '',
-      doj: employee.doj ? new Date(employee.doj).toISOString().split('T')[0] : '',
-      skills: employee.skills || '',
-      aadhar: employee.aadhar || '',
-      pan: employee.pan || '',
-      offerCtc: employee.offerCtc ? employee.offerCtc.toString() : '',
-      qualification: employee.qualification || '',
-      post: employee.post || '',
-      address: employee.address || '',
-      contact: employee.contact || '',
-      guardianName: employee.guardianName || '',
-      postalCode: employee.postalCode || '',
-      references: employee.references || '',
-      departmentId: employee.departmentId || '',
+      name: student.name || '',
+      mobile: student.mobile || '',
+      email: student.email || '',
+      doj: student.doj ? new Date(student.doj).toISOString().split('T')[0] : '',
+      skills: student.skills || '',
+      aadhar: student.aadhar || '',
+      pan: student.pan || '',
+      offerCtc: student.offerCtc ? student.offerCtc.toString() : '',
+      qualification: student.qualification || '',
+      post: student.post || '',
+      address: student.address || '',
+      contact: student.contact || '',
+      guardianName: student.guardianName || '',
+      postalCode: student.postalCode || '',
+      references: student.references || '',
+      departmentId: student.departmentId || '',
     };
     reset(formData);
-    setValue('avatarUrl', employee.avatarUrl || '');
-    setValue('aadharFileUrl', employee.aadharFileUrl || '');
-    setValue('panFileUrl', employee.panFileUrl || '');
+    setValue('avatarUrl', student.avatarUrl || '');
+    setValue('aadharFileUrl', student.aadharFileUrl || '');
+    setValue('panFileUrl', student.panFileUrl || '');
 
     // Handle both old and new formats of otherFiles
-    const otherFilesData = employee.otherFiles || [];
+    const otherFilesData = student.otherFiles || [];
     const formattedOtherFiles = otherFilesData.map((file, index) => {
       if (typeof file === 'string') {
         // Old format - just URL string
@@ -338,13 +343,18 @@ export default function Employees() {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = employee => {
-    setEmployeeToDelete(employee);
+  const handleDelete = student => {
+    setStudentToDelete(student);
     setDeleteDialogOpen(true);
   };
 
+  const handleView = student => {
+    setViewingStudent(student);
+    setViewDialogOpen(true);
+  };
+
   const handleAdd = () => {
-    setEditingEmployee(null);
+    setEditingStudent(null);
     reset({
       name: '',
       mobile: '',
@@ -379,30 +389,30 @@ export default function Employees() {
   };
 
   const confirmDelete = () => {
-    if (employeeToDelete) {
-      deleteMutation.mutate(employeeToDelete.id);
+    if (studentToDelete) {
+      deleteMutation.mutate(studentToDelete.id);
     }
   };
 
   const columns = [
     {
       header: 'ID',
-      key: 'employeeId',
-      render: employee => (
-        <span className="font-mono text-sm text-gray-900">{employee.employeeId}</span>
+      key: 'studentId',
+      render: student => (
+        <span className="font-mono text-sm text-gray-900">{student.studentId}</span>
       ),
     },
     {
-      header: 'Employee',
+      header: 'Student',
       key: 'name',
-      render: employee => (
+      render: student => (
         <div className="flex items-center gap-3">
           <Avatar className="w-12 h-12 border-2 border-gray-200">
-            {employee.avatarUrl ? (
-              <AvatarImage src={employee.avatarUrl} alt={employee.name} className="object-cover" />
+            {student.avatarUrl ? (
+              <AvatarImage src={student.avatarUrl} alt={student.name} className="object-cover" />
             ) : (
               <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-600 text-white font-semibold">
-                {employee.name
+                {student.name
                   ?.split(' ')
                   .map(n => n[0])
                   .join('')
@@ -411,10 +421,10 @@ export default function Employees() {
             )}
           </Avatar>
           <div>
-            <div className="font-semibold text-gray-900">{employee.name}</div>
+            <div className="font-semibold text-gray-900">{student.name}</div>
             <div className="text-sm text-gray-500 flex items-center gap-1">
               <Mail className="h-3 w-3" />
-              {employee.email || 'No email'}
+              {student.email || 'No email'}
             </div>
           </div>
         </div>
@@ -423,11 +433,11 @@ export default function Employees() {
     {
       header: 'Department',
       key: 'department',
-      render: employee => (
+      render: student => (
         <div className="flex items-center gap-2">
           <Building2 className="h-4 w-4 text-gray-500" />
           <span className="font-medium text-gray-900">
-            {employee.department?.name || 'No Department'}
+            {student.department?.name || 'No Department'}
           </span>
         </div>
       ),
@@ -435,18 +445,18 @@ export default function Employees() {
     {
       header: 'Contact',
       key: 'mobile',
-      render: employee => (
+      render: student => (
         <div className="space-y-1">
-          {employee.mobile && (
+          {student.mobile && (
             <div className="flex items-center gap-2 text-sm">
               <Phone className="h-3 w-3 text-gray-500" />
-              <span>{employee.mobile}</span>
+              <span>{student.mobile}</span>
             </div>
           )}
-          {employee.email && (
+          {student.email && (
             <div className="flex items-center gap-2 text-sm">
               <Mail className="h-3 w-3 text-gray-500" />
-              <span className="text-blue-600">{employee.email}</span>
+              <span className="text-blue-600">{student.email}</span>
             </div>
           )}
         </div>
@@ -455,18 +465,18 @@ export default function Employees() {
     {
       header: 'Position',
       key: 'post',
-      render: employee => (
+      render: student => (
         <div className="space-y-1">
-          {employee.post && (
+          {student.post && (
             <div className="flex items-center gap-2">
               <Briefcase className="h-4 w-4 text-gray-500" />
-              <span className="font-medium text-gray-900">{employee.post}</span>
+              <span className="font-medium text-gray-900">{student.post}</span>
             </div>
           )}
-          {employee.qualification && (
+          {student.qualification && (
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <GraduationCap className="h-3 w-3" />
-              <span>{employee.qualification}</span>
+              <span>{student.qualification}</span>
             </div>
           )}
         </div>
@@ -475,14 +485,14 @@ export default function Employees() {
     {
       header: 'CTC',
       key: 'offerCtc',
-      render: employee => (
+      render: student => (
         <div className="flex items-center gap-2">
           <IndianRupee className="h-4 w-4 text-gray-500" />
           <div>
             <div className="font-medium text-gray-900">
-              {employee.offerCtc ? formatCurrency(employee.offerCtc) : 'Not specified'}
+              {student.offerCtc ? formatCurrency(student.offerCtc) : 'Not specified'}
             </div>
-            {employee.offerCtc && <div className="text-xs text-gray-500">Annual</div>}
+            {student.offerCtc && <div className="text-xs text-gray-500">Annual</div>}
           </div>
         </div>
       ),
@@ -490,16 +500,16 @@ export default function Employees() {
     {
       header: 'Join Date',
       key: 'doj',
-      render: employee => (
+      render: student => (
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-gray-500" />
           <div>
             <div className="text-sm font-medium text-gray-900">
-              {employee.doj ? formatDate(employee.doj) : 'Not specified'}
+              {student.doj ? formatDate(student.doj) : 'Not specified'}
             </div>
-            {employee.doj && (
+            {student.doj && (
               <div className="text-xs text-gray-500">
-                {Math.floor((new Date() - new Date(employee.doj)) / (1000 * 60 * 60 * 24))} days ago
+                {Math.floor((new Date() - new Date(student.doj)) / (1000 * 60 * 60 * 24))} days ago
               </div>
             )}
           </div>
@@ -509,7 +519,7 @@ export default function Employees() {
     {
       header: 'Status',
       key: 'status',
-      render: employee => (
+      render: student => (
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
           <span className="text-sm font-medium text-green-700 bg-green-50 px-2 py-1 rounded-full">
@@ -549,42 +559,44 @@ export default function Employees() {
     <Layout>
       <div className="container mx-auto py-2 space-y-2">
         <DataTable
-          title="Employees"
-          description="Manage your employees and their details"
-          data={employees || []}
+          title="Students"
+          description="Manage your students and their details"
+          data={students || []}
           columns={columns}
           onEdit={handleEdit}
           onDelete={session?.user?.role === 'admin' ? handleDelete : undefined}
           onAdd={handleAdd}
+          onView={handleView}
+          onRowClick={handleView}
           onRefresh={handleRefresh}
           loading={isLoading}
           searchable={true}
           sortable={true}
           paginated={true}
           pageSize={10}
-          emptyMessage="No employees found. Add your first employee to get started!"
+          emptyMessage="No students found. Add your first student to get started!"
           className="shadow-xl"
         />
 
         <FormDialog
           open={isDialogOpen}
           onOpenChange={setIsDialogOpen}
-          title={editingEmployee ? 'Edit Employee' : 'Add New Employee'}
+          title={editingStudent ? 'Edit Student' : 'Add New Student'}
           description={
-            editingEmployee
-              ? 'Update employee information in your organization.'
-              : 'Add a new employee to your organization.'
+            editingStudent
+              ? 'Update student information in your organization.'
+              : 'Add a new student to your organization.'
           }
           onSubmit={handleSubmit(onSubmit)}
           isLoading={createMutation.isLoading || updateMutation.isLoading}
-          isEdit={!!editingEmployee}
+          isEdit={!!editingStudent}
           size="lg"
           formMethods={formMethods}
         >
           {/* Section 1: Profile & Basic Information */}
           <FormSection
             title="👤 Profile & Basic Information"
-            description="Employee's personal details and contact information"
+            description="Student's personal details and contact information"
           >
             <div className="space-y-6">
               {/* Profile Picture */}
@@ -592,7 +604,7 @@ export default function Employees() {
                 value={watch('avatarUrl')}
                 onChange={url => setValue('avatarUrl', url)}
                 label="Profile Picture"
-                description="Upload employee's profile picture"
+                description="Upload student's profile picture"
                 loading={uploading}
               />
 
@@ -601,7 +613,7 @@ export default function Employees() {
                 <FormField
                   label="Full Name"
                   name="name"
-                  description="Employee's full name"
+                  description="Student's full name"
                   register={register}
                   control={control}
                   error={errors.name}
@@ -664,7 +676,7 @@ export default function Employees() {
                 <FormField
                   label="Department"
                   name="departmentId"
-                  description="Select employee's department"
+                  description="Select student's department"
                   type="select"
                   register={register}
                   control={control}
@@ -688,7 +700,7 @@ export default function Employees() {
                 <FormField
                   label="Date of Joining"
                   name="doj"
-                  description="When the employee started working"
+                  description="When the student started working"
                   type="date"
                   register={register}
                   control={control}
@@ -724,7 +736,7 @@ export default function Employees() {
                 <FormField
                   label="Skills & Expertise"
                   name="skills"
-                  description="List employee's skills, certifications, and areas of expertise"
+                  description="List student's skills, certifications, and areas of expertise"
                   type="textarea"
                   register={register}
                   control={control}
@@ -882,17 +894,276 @@ export default function Employees() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Delete Employee"
+          title="Delete Student"
           description={
-            employeeToDelete
-              ? `Are you sure you want to delete "${employeeToDelete.name}"? This action cannot be undone.`
-              : 'Are you sure you want to delete this employee?'
+            studentToDelete
+              ? `Are you sure you want to delete "${studentToDelete.name}"? This action cannot be undone.`
+              : 'Are you sure you want to delete this student?'
           }
           onConfirm={confirmDelete}
           loading={deleteMutation.isLoading}
-          actionLabel="Delete Employee"
+          actionLabel="Delete Student"
           actionVariant="destructive"
         />
+
+        {/* View Student Dialog */}
+        <FormDialog
+          open={viewDialogOpen}
+          onOpenChange={setViewDialogOpen}
+          title={`Student Details - ${viewingStudent?.name}`}
+          description="View student information and details"
+          onSubmit={() => setViewDialogOpen(false)}
+          isLoading={false}
+          isEdit={false}
+          isView={true}
+          size="lg"
+        >
+          {viewingStudent && (
+            <div className="space-y-6">
+              {/* Section 1: Profile & Basic Information */}
+              <FormSection
+                title="👤 Profile & Basic Information"
+                description="Student's personal details and contact information"
+              >
+                <div className="space-y-6">
+                  {/* Profile Picture */}
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Profile Picture</label>
+                    <div className="mt-1 flex items-center gap-3">
+                      <Avatar className="h-16 w-16">
+                        <AvatarImage src={viewingStudent.avatarUrl} />
+                        <AvatarFallback>
+                          {viewingStudent.name?.charAt(0)?.toUpperCase() || 'U'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="text-sm text-gray-500">
+                        {viewingStudent.avatarUrl ? 'Profile picture uploaded' : 'No profile picture'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Basic Details */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Full Name</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.name}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Email Address</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.email || 'Not specified'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact Information */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Mobile Number</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.mobile || 'Not specified'}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Alternative Contact</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.contact || 'Not specified'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Guardian Information */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Guardian Name</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.guardianName || 'Not specified'}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Address</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.address || 'Not specified'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Additional Details */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Postal Code</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.postalCode || 'Not specified'}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">References</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.references || 'Not specified'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </FormSection>
+
+              {/* Section 2: Professional Information */}
+              <FormSection
+                title="💼 Professional Information"
+                description="Student's work-related details and qualifications"
+              >
+                <div className="space-y-6">
+                  {/* Work Details */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Department</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">
+                          {departments?.find(dept => dept.id === viewingStudent.departmentId)?.name || 'Not assigned'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Position</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.post || 'Not specified'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Employment Details */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Date of Joining</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">
+                          {viewingStudent.doj ? formatDate(viewingStudent.doj) : 'Not specified'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Offer CTC</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">
+                          {viewingStudent.offerCtc ? formatCurrency(viewingStudent.offerCtc) : 'Not specified'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Skills and Qualifications */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Skills</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.skills || 'Not specified'}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Qualification</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.qualification || 'Not specified'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </FormSection>
+
+              {/* Section 3: Documents */}
+              <FormSection
+                title="📄 Documents"
+                description="Student's uploaded documents and certificates"
+              >
+                <div className="space-y-6">
+                  {/* Aadhaar and PAN */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Aadhaar Number</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.aadhar || 'Not specified'}</span>
+                      </div>
+                      {viewingStudent.aadharFileUrl && (
+                        <div className="mt-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.open(viewingStudent.aadharFileUrl, '_blank')}
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            View Aadhaar Document
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">PAN Number</label>
+                      <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                        <span className="text-gray-900">{viewingStudent.pan || 'Not specified'}</span>
+                      </div>
+                      {viewingStudent.panFileUrl && (
+                        <div className="mt-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.open(viewingStudent.panFileUrl, '_blank')}
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            View PAN Document
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Other Documents */}
+                  {viewingStudent.otherFiles && viewingStudent.otherFiles.length > 0 && (
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">Other Documents</label>
+                      <div className="mt-2 space-y-2">
+                        {viewingStudent.otherFiles.map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between p-3 bg-gray-50 rounded-md"
+                          >
+                            <div className="flex items-center gap-2">
+                              <FileText className="h-4 w-4 text-gray-500" />
+                              <span className="text-sm text-gray-700">
+                                {typeof file === 'string' ? file.split('/').pop() : file.fileName || file.url?.split('/').pop()}
+                              </span>
+                              {typeof file !== 'string' && file.description && (
+                                <span className="text-xs text-gray-500">({file.description})</span>
+                              )}
+                            </div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => window.open(typeof file === 'string' ? file : file.url, '_blank')}
+                            >
+                              <Download className="h-4 w-4 mr-1" />
+                              Download
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </FormSection>
+            </div>
+          )}
+        </FormDialog>
       </div>
     </Layout>
   );

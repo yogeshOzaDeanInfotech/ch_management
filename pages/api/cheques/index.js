@@ -15,12 +15,12 @@ export default async function handler(req, res) {
   switch (method) {
     case 'GET':
       try {
-        const { employeeId, status, departmentId } = req.query;
+        const { studentId, status, departmentId } = req.query;
 
         let whereClause = {};
 
-        if (employeeId) {
-          whereClause.allocatedEmployeeId = employeeId;
+        if (studentId) {
+          whereClause.allocatedStudentId = studentId;
         }
 
         if (status) {
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
         }
 
         if (departmentId) {
-          whereClause.allocatedEmployee = {
+          whereClause.allocatedStudent = {
             departmentId: departmentId,
           };
         }
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
         const cheques = await prisma.cheque.findMany({
           where: whereClause,
           include: {
-            allocatedEmployee: {
+            allocatedStudent: {
               select: {
                 id: true,
                 name: true,
@@ -75,7 +75,7 @@ export default async function handler(req, res) {
           amount,
           issueDate,
           status,
-          allocatedEmployeeId,
+          allocatedStudentId,
           serviceProviderId,
           depositDate,
           rejectionReason,
@@ -83,22 +83,22 @@ export default async function handler(req, res) {
           imageUrl,
         } = req.body;
 
-        if (!chequeNo || !amount || !issueDate || !allocatedEmployeeId) {
+        if (!chequeNo || !amount || !issueDate || !allocatedStudentId) {
           return res.status(400).json({
-            error: 'Cheque number, amount, issue date, and allocated employee are required',
+            error: 'Cheque number, amount, issue date, and allocated student are required',
           });
         }
 
-        // Check if employee exists
-        const employee = await prisma.employee.findUnique({
-          where: { id: allocatedEmployeeId },
+        // Check if student exists
+        const student = await prisma.student.findUnique({
+          where: { id: allocatedStudentId },
           include: {
             department: true,
           },
         });
 
-        if (!employee) {
-          return res.status(400).json({ error: 'Employee not found' });
+        if (!student) {
+          return res.status(400).json({ error: 'Student not found' });
         }
 
         const cheque = await prisma.cheque.create({
@@ -107,7 +107,7 @@ export default async function handler(req, res) {
             amount: parseFloat(amount),
             issueDate: new Date(issueDate),
             status: status || 'NEW',
-            allocatedEmployeeId,
+            allocatedStudentId,
             serviceProviderId: serviceProviderId || null,
             depositDate: depositDate ? new Date(depositDate) : null,
             rejectionReason: rejectionReason || null,
@@ -115,7 +115,7 @@ export default async function handler(req, res) {
             imageUrl,
           },
           include: {
-            allocatedEmployee: {
+            allocatedStudent: {
               select: {
                 id: true,
                 name: true,
@@ -146,8 +146,8 @@ export default async function handler(req, res) {
           {
             chequeNo: cheque.chequeNo,
             amount: cheque.amount,
-            employee: employee.name,
-            department: employee.department.name,
+            student: student.name,
+            department: student.department.name,
           }
         );
 

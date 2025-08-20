@@ -75,6 +75,8 @@ export default function ServiceProviders() {
   const [editingProvider, setEditingProvider] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [providerToDelete, setProviderToDelete] = useState(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [viewingProvider, setViewingProvider] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -176,6 +178,11 @@ export default function ServiceProviders() {
   const handleDelete = provider => {
     setProviderToDelete(provider);
     setDeleteDialogOpen(true);
+  };
+
+  const handleView = provider => {
+    setViewingProvider(provider);
+    setViewDialogOpen(true);
   };
 
   const handleAdd = () => {
@@ -301,6 +308,8 @@ export default function ServiceProviders() {
             columns={columns}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onView={handleView}
+            onRowClick={handleView}
             onAdd={handleAdd}
             onRefresh={handleRefresh}
             loading={isLoading}
@@ -396,6 +405,125 @@ export default function ServiceProviders() {
             variant="destructive"
             icon={Trash2}
           />
+
+          {/* View Service Provider Dialog */}
+          <FormDialog
+            open={viewDialogOpen}
+            onOpenChange={setViewDialogOpen}
+            title={`Service Provider Details - ${viewingProvider?.name}`}
+            description="View service provider information and details"
+            onSubmit={() => setViewDialogOpen(false)}
+            isLoading={false}
+            isEdit={false}
+            isView={true}
+            size="lg"
+          >
+            {viewingProvider && (
+              <div className="space-y-6">
+                {/* Section 1: Basic Information */}
+                <FormSection
+                  title="🏢 Basic Information"
+                  description="Service provider details and identification"
+                >
+                  <div className="space-y-6">
+                    {/* Provider Details */}
+                    <div className="grid grid-cols-1 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Name</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Building2 className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900 font-semibold">{viewingProvider.name}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Description */}
+                    <div className="grid grid-cols-1 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Description</label>
+                        <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                          <span className="text-gray-900">
+                            {viewingProvider.description || 'No description provided'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Notes */}
+                    {viewingProvider.note && (
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <label className="text-sm font-medium text-gray-700">Notes</label>
+                          <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                            <span className="text-gray-900">{viewingProvider.note}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </FormSection>
+
+                {/* Section 2: Financial Information */}
+                <FormSection
+                  title="💰 Financial Information"
+                  description="Payment details and statistics"
+                >
+                  <div className="space-y-6">
+                    {/* Amount Paid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Total Amount Paid</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <span className="text-xs font-bold text-green-600">₹</span>
+                          </div>
+                          <span className="text-gray-900 font-semibold">
+                            {formatCurrency(viewingProvider.totalAmount || 0)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Cheques Completed</label>
+                        <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                          <span className="text-gray-900">
+                            {viewingProvider.chequeCount || 0} {viewingProvider.chequeCount === 1 ? 'cheque' : 'cheques'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </FormSection>
+
+                {/* Section 3: Timestamps */}
+                <FormSection
+                  title="📅 Timestamps"
+                  description="Creation and update information"
+                >
+                  <div className="space-y-6">
+                    {/* Created Date */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Created Date</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Calendar className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900">{formatDate(viewingProvider.createdAt)}</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Last Updated</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Calendar className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900">{formatDate(viewingProvider.updatedAt)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </FormSection>
+              </div>
+            )}
+          </FormDialog>
         </div>
       </div>
     </ProtectedPage>

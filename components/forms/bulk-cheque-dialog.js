@@ -22,7 +22,7 @@ import {
 
 const bulkChequeSchema = z.object({
   departmentId: z.string().min(1, 'Department is required'),
-  employeeId: z.string().min(1, 'Employee is required'),
+  studentId: z.string().min(1, 'Student is required'),
   cheques: z
     .array(
       z.object({
@@ -44,13 +44,13 @@ const bulkChequeSchema = z.object({
 export function BulkChequeDialog({
   open,
   onOpenChange,
-  employees,
+  students,
   departments,
   onSubmit,
   isLoading,
 }) {
   const [selectedDepartment, setSelectedDepartment] = useState(null);
-  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [selectedStudent, setSelectedStudent] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
 
   const {
@@ -65,7 +65,7 @@ export function BulkChequeDialog({
     resolver: zodResolver(bulkChequeSchema),
     defaultValues: {
       departmentId: '',
-      employeeId: '',
+      studentId: '',
       cheques: [{ chequeNo: '', amount: '', issueDate: '', status: 'NEW' }],
     },
   });
@@ -80,11 +80,11 @@ export function BulkChequeDialog({
     if (!open) {
       reset({
         departmentId: '',
-        employeeId: '',
+        studentId: '',
         cheques: [{ chequeNo: '', amount: '', issueDate: '', status: 'NEW' }],
       });
       setSelectedDepartment(null);
-      setSelectedEmployee(null);
+      setSelectedStudent(null);
       setShowPreview(false);
     }
   }, [open, reset]);
@@ -96,15 +96,15 @@ export function BulkChequeDialog({
   const handleDepartmentChange = departmentId => {
     setSelectedDepartment(departmentId);
     setValue('departmentId', departmentId);
-    // Reset employee selection when department changes
-    setValue('employeeId', '');
-    setSelectedEmployee(null);
+    // Reset student selection when department changes
+    setValue('studentId', '');
+    setSelectedStudent(null);
   };
 
-  const handleEmployeeChange = employeeId => {
-    const employee = employees?.find(emp => emp.id === employeeId);
-    setSelectedEmployee(employee);
-    setValue('employeeId', employeeId);
+  const handleStudentChange = studentId => {
+    const student = students?.find(emp => emp.id === studentId);
+    setSelectedStudent(student);
+    setValue('studentId', studentId);
   };
 
   const addCheque = () => {
@@ -133,7 +133,7 @@ export function BulkChequeDialog({
       cheques: data.cheques.map(cheque => ({
         ...cheque,
         amount: parseFloat(cheque.amount),
-        allocatedEmployeeId: data.employeeId,
+        allocatedStudentId: data.studentId,
         issueDate: cheque.issueDate,
         status: cheque.status,
       })),
@@ -143,23 +143,23 @@ export function BulkChequeDialog({
     // Reset form after successful submission
     reset({
       departmentId: '',
-      employeeId: '',
+      studentId: '',
       cheques: [{ chequeNo: '', amount: '', issueDate: '', status: 'NEW' }],
     });
     setSelectedDepartment(null);
-    setSelectedEmployee(null);
+    setSelectedStudent(null);
   };
 
   const departmentOptions =
     departments?.map(dept => ({
       value: dept.id,
       label: dept.name,
-      description: `${dept.employees?.length || 0} employees`,
+      description: `${dept.students?.length || 0} students`,
       icon: Building2,
     })) || [];
 
-  const employeeOptions = selectedDepartment
-    ? employees
+  const studentOptions = selectedDepartment
+    ? students
         ?.filter(emp => emp.departmentId === selectedDepartment)
         .map(emp => ({
           value: emp.id,
@@ -182,17 +182,17 @@ export function BulkChequeDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Create Multiple Cheques"
-      description="Create multiple cheques for a specific employee efficiently"
+      description="Create multiple cheques for a specific student efficiently"
       onSubmit={handleSubmit(handleFormSubmit)}
       onCancel={() => {
         reset({
-          employeeId: '',
+          studentId: '',
           bankName: '',
           issueDate: '',
           status: 'HOLD',
           cheques: [{ chequeNo: '', amount: '', issueDate: '' }],
         });
-        setSelectedEmployee(null);
+        setSelectedStudent(null);
         setShowPreview(false);
       }}
       submitLabel="Create All Cheques"
@@ -200,10 +200,10 @@ export function BulkChequeDialog({
       size="xl"
     >
       <div className="space-y-6">
-        {/* Department and Employee Selection */}
+        {/* Department and Student Selection */}
         <FormSection
-          title="Department & Employee Assignment"
-          description="First select a department, then choose an employee from that department"
+          title="Department & Student Assignment"
+          description="First select a department, then choose an student from that department"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
@@ -219,27 +219,27 @@ export function BulkChequeDialog({
               onChange={handleDepartmentChange}
             />
             <FormField
-              label="Assigned Employee"
-              name="employeeId"
+              label="Assigned Student"
+              name="studentId"
               type="select"
-              placeholder={selectedDepartment ? 'Select employee' : 'Select department first'}
+              placeholder={selectedDepartment ? 'Select student' : 'Select department first'}
               control={control}
-              options={employeeOptions}
-              error={errors.employeeId}
+              options={studentOptions}
+              error={errors.studentId}
               required={true}
               icon={User}
-              onChange={handleEmployeeChange}
+              onChange={handleStudentChange}
               disabled={!selectedDepartment}
             />
           </div>
-          {selectedEmployee && (
+          {selectedStudent && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
               <div className="flex items-center gap-3">
                 <User className="h-5 w-5 text-blue-600" />
                 <div>
-                  <div className="font-medium text-blue-900">{selectedEmployee.name}</div>
+                  <div className="font-medium text-blue-900">{selectedStudent.name}</div>
                   <div className="text-sm text-blue-700">
-                    {selectedEmployee.department?.name || 'No Department'}
+                    {selectedStudent.department?.name || 'No Department'}
                   </div>
                 </div>
               </div>
@@ -367,9 +367,9 @@ export function BulkChequeDialog({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-gray-600">Assigned Employee:</span>
+              <span className="text-gray-600">Assigned Student:</span>
               <span className="font-medium text-gray-900">
-                {selectedEmployee?.name || 'Not selected'}
+                {selectedStudent?.name || 'Not selected'}
               </span>
             </div>
           </div>

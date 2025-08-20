@@ -15,6 +15,8 @@ import {
   User,
   Briefcase,
   Activity,
+  CreditCard,
+  UserCheck,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { toast } from 'react-toastify';
@@ -22,9 +24,11 @@ import { toast } from 'react-toastify';
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin'] },
   { name: 'Departments', href: '/departments', icon: Building2, roles: ['admin', 'user'] },
-  { name: 'Employees', href: '/employees', icon: Users, roles: ['admin', 'user'] },
+  { name: 'Students', href: '/students', icon: Users, roles: ['admin', 'user'] },
   { name: 'Cheques', href: '/cheques', icon: Receipt, roles: ['admin', 'user'] },
   { name: 'Service Providers', href: '/service-providers', icon: Briefcase, roles: ['admin'] },
+  { name: 'Expense Tracker', href: '/expenses', icon: CreditCard, roles: ['admin', 'user'] },
+  { name: 'Employee Repository', href: '/employee-repository', icon: UserCheck, roles: ['admin', 'user'] },
   { name: 'Activity Logs', href: '/activity-logs', icon: Activity, roles: ['admin', 'user'] },
   { name: 'User Management', href: '/admin/users', icon: User, roles: ['admin'] },
 ];
@@ -39,7 +43,7 @@ export default function Layout({ children }) {
   const [showDropdown, setShowDropdown] = useState(false);
 
   // Remove mocked data
-  // const employees = [
+  // const students = [
   //   { id: '1', name: 'John Doe' },
   //   { id: '2', name: 'Jane Smith' },
   // ];
@@ -165,7 +169,7 @@ export default function Layout({ children }) {
           <div className="flex-1 max-w-xl relative">
             <input
               type="text"
-              placeholder="Search menu, employees, cheques, departments, users, service providers..."
+              placeholder="Search menu, students, cheques, departments, users, service providers..."
               className="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -183,8 +187,8 @@ export default function Layout({ children }) {
                         router.push(result.href);
                         setShowDropdown(false);
                         setSearch('');
-                      } else if (result.type === 'employee') {
-                        router.push(`/employees/${result.id}`);
+                      } else if (result.type === 'student') {
+                        router.push(`/students/${result.id}`);
                         setShowDropdown(false);
                         setSearch('');
                       } else if (result.type === 'cheque') {
@@ -203,14 +207,18 @@ export default function Layout({ children }) {
                         router.push(`/service-providers/${result.id}`);
                         setShowDropdown(false);
                         setSearch('');
+                      } else if (result.type === 'employee') {
+                        router.push(`/employee-repository`);
+                        setShowDropdown(false);
+                        setSearch('');
                       }
                     }}
                   >
                     {result.type === 'menu' && (
                       <span className="text-blue-600 font-semibold">Menu:</span>
                     )}
-                    {result.type === 'employee' && (
-                      <span className="text-green-600 font-semibold">Employee:</span>
+                    {result.type === 'student' && (
+                      <span className="text-green-600 font-semibold">Student:</span>
                     )}
                     {result.type === 'cheque' && (
                       <span className="text-orange-600 font-semibold">Cheque:</span>
@@ -223,6 +231,9 @@ export default function Layout({ children }) {
                     )}
                     {result.type === 'serviceProvider' && (
                       <span className="text-indigo-600 font-semibold">Service Provider:</span>
+                    )}
+                    {result.type === 'employee' && (
+                      <span className="text-teal-600 font-semibold">Employee:</span>
                     )}
                     <span>{result.name}</span>
                     {result.type === 'user' && (

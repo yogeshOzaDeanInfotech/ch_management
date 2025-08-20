@@ -83,6 +83,7 @@ export function FormDialog({
     cancelLabel = "Cancel",
     isLoading = false,
     isEdit = false,
+    isView = false,
     size = "default",
     className = "",
     formMethods,
@@ -97,7 +98,7 @@ export function FormDialog({
         onOpenChange(false);
     };
 
-    const footer = (
+    const footer = !isView ? (
         <>
             <Button
                 type="button"
@@ -110,7 +111,7 @@ export function FormDialog({
             </Button>
             <Button
                 type="submit"
-                form="employee-form"
+                form="student-form"
                 disabled={isLoading}
                 className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
             >
@@ -131,7 +132,7 @@ export function FormDialog({
                 )}
             </Button>
         </>
-    );
+    ) : null;
 
     return (
         <EnhancedDialog
@@ -146,7 +147,7 @@ export function FormDialog({
             {formMethods ? (
                 <FormProvider {...formMethods}>
                     <form
-                        id="employee-form"
+                        id="student-form"
                         onSubmit={handleSubmit}
                         className="space-y-6"
                     >
@@ -155,7 +156,7 @@ export function FormDialog({
                 </FormProvider>
             ) : (
                 <form
-                    id="employee-form"
+                    id="student-form"
                     onSubmit={handleSubmit}
                     className="space-y-6"
                 >

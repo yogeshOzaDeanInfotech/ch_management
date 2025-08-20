@@ -63,6 +63,8 @@ export default function Departments() {
   const [editingDepartment, setEditingDepartment] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [departmentToDelete, setDepartmentToDelete] = useState(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [viewingDepartment, setViewingDepartment] = useState(null);
 
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -169,6 +171,11 @@ export default function Departments() {
     setDeleteDialogOpen(true);
   };
 
+  const handleView = department => {
+    setViewingDepartment(department);
+    setViewDialogOpen(true);
+  };
+
   const handleAdd = () => {
     setEditingDepartment(null);
     reset({ name: '' });
@@ -206,13 +213,13 @@ export default function Departments() {
       ),
     },
     {
-      header: 'Employees',
-      key: 'employees',
+      header: 'Students',
+      key: 'students',
       render: department => (
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-gray-500" />
-          <span className="font-medium text-gray-900">{department.employees?.length || 0}</span>
-          <span className="text-sm text-gray-500">employees</span>
+          <span className="font-medium text-gray-900">{department.students?.length || 0}</span>
+          <span className="text-sm text-gray-500">students</span>
         </div>
       ),
     },
@@ -258,6 +265,8 @@ export default function Departments() {
             columns={columns}
             onEdit={handleEdit}
             onDelete={session?.user?.role === 'admin' ? handleDelete : undefined}
+            onView={handleView}
+            onRowClick={handleView}
             onAdd={handleAdd}
             onRefresh={handleRefresh}
             loading={isLoading}
@@ -316,10 +325,10 @@ export default function Departments() {
                   <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
                     <div className="flex items-center gap-2 mb-2">
                       <Users className="h-5 w-5 text-blue-600" />
-                      <span className="font-medium text-blue-900">Employees</span>
+                      <span className="font-medium text-blue-900">Students</span>
                     </div>
                     <div className="text-2xl font-bold text-blue-700">
-                      {editingDepartment.employees?.length || 0}
+                      {editingDepartment.students?.length || 0}
                     </div>
                   </div>
                   <div className="bg-green-50 p-4 rounded-lg border border-green-200">
@@ -342,7 +351,7 @@ export default function Departments() {
             title="Delete Department"
             description={
               departmentToDelete
-                ? `Are you sure you want to delete &quot;${departmentToDelete.name}&quot;? This action cannot be undone and will affect all associated employees.`
+                ? `Are you sure you want to delete &quot;${departmentToDelete.name}&quot;? This action cannot be undone and will affect all associated students.`
                 : 'Are you sure you want to delete this department?'
             }
             onConfirm={confirmDelete}
@@ -356,6 +365,140 @@ export default function Departments() {
             variant="destructive"
             icon={Trash2}
           />
+
+          {/* View Department Dialog */}
+          <FormDialog
+            open={viewDialogOpen}
+            onOpenChange={setViewDialogOpen}
+            title={`Department Details - ${viewingDepartment?.name}`}
+            description="View department information and details"
+            onSubmit={() => setViewDialogOpen(false)}
+            isLoading={false}
+            isEdit={false}
+            isView={true}
+            size="lg"
+          >
+            {viewingDepartment && (
+              <div className="space-y-6">
+                {/* Section 1: Basic Information */}
+                <FormSection
+                  title="🏢 Basic Information"
+                  description="Department details and identification"
+                >
+                  <div className="space-y-6">
+                    {/* Department Details */}
+                    <div className="grid grid-cols-1 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Department Name</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Building2 className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900 font-semibold">{viewingDepartment.name}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </FormSection>
+
+                {/* Section 2: Statistics */}
+                <FormSection
+                  title="📊 Department Statistics"
+                  description="Student count and department metrics"
+                >
+                  <div className="space-y-6">
+                    {/* Student Count */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Total Students</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Users className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900 font-semibold">
+                            {viewingDepartment.students?.length || 0} students
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Status</label>
+                        <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <span className="text-sm font-medium text-green-700 bg-green-50 px-2 py-1 rounded-full">
+                              Active
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </FormSection>
+
+                {/* Section 3: Timestamps */}
+                <FormSection
+                  title="📅 Timestamps"
+                  description="Creation and update information"
+                >
+                  <div className="space-y-6">
+                    {/* Created Date */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Created Date</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Calendar className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900">
+                            {new Date(viewingDepartment.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Last Updated</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Calendar className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900">
+                            {new Date(viewingDepartment.updatedAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </FormSection>
+
+                {/* Section 4: Student List */}
+                {viewingDepartment.students && viewingDepartment.students.length > 0 && (
+                  <FormSection
+                    title="👥 Department Students"
+                    description="List of students in this department"
+                  >
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Student List</label>
+                        <div className="mt-2 space-y-2">
+                          {viewingDepartment.students.map((student, index) => (
+                            <div
+                              key={student.id || index}
+                              className="flex items-center justify-between p-3 bg-gray-50 rounded-md"
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                  <span className="text-sm font-medium text-blue-600">
+                                    {student.name?.charAt(0)?.toUpperCase() || 'U'}
+                                  </span>
+                                </div>
+                                <div>
+                                  <div className="text-sm font-medium text-gray-900">{student.name}</div>
+                                  <div className="text-xs text-gray-500">{student.post || 'No position'}</div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </FormSection>
+                )}
+              </div>
+            )}
+          </FormDialog>
         </div>
       </div>
     </ProtectedPage>

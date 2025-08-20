@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     const {
       period = 'all',
       departmentId,
-      employeeId,
+      studentId,
       status,
       serviceProviderId,
       bankName,
@@ -73,15 +73,15 @@ export default async function handler(req, res) {
 
     // Department filter
     if (departmentId && departmentId !== 'all') {
-      whereClause.allocatedEmployee = {
-        ...whereClause.allocatedEmployee,
+      whereClause.allocatedStudent = {
+        ...whereClause.allocatedStudent,
         departmentId: departmentId,
       };
     }
 
-    // Employee filter
-    if (employeeId && employeeId !== 'all') {
-      whereClause.allocatedEmployeeId = employeeId;
+    // Student filter
+    if (studentId && studentId !== 'all') {
+      whereClause.allocatedStudentId = studentId;
     }
 
     // Status filter
@@ -135,7 +135,7 @@ export default async function handler(req, res) {
       select: {
         id: true,
         name: true,
-        employees: {
+        students: {
           select: {
             cheques: {
               where: whereClause,
@@ -152,7 +152,7 @@ export default async function handler(req, res) {
 
     // Process department statistics
     const departmentData = departmentStats.map(dept => {
-      const allCheques = dept.employees.flatMap(emp => emp.cheques);
+      const allCheques = dept.students.flatMap(emp => emp.cheques);
       const totalCheques = allCheques.length;
       const totalAmount = allCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
 
@@ -204,7 +204,7 @@ export default async function handler(req, res) {
     const recentCheques = await prisma.cheque.findMany({
       where: whereClause,
       include: {
-        allocatedEmployee: {
+        allocatedStudent: {
           select: {
             name: true,
             department: {
@@ -228,8 +228,8 @@ export default async function handler(req, res) {
       take: itemsPerPage,
     });
 
-    // Get employee performance data
-    const employeeStats = await prisma.employee.findMany({
+    // Get student performance data
+    const studentStats = await prisma.student.findMany({
       where: {
         cheques: {
           some: whereClause,
@@ -298,7 +298,7 @@ export default async function handler(req, res) {
       };
     });
 
-    const employeeData = employeeStats.map(emp => {
+    const studentData = studentStats.map(emp => {
       const totalCheques = emp.cheques.length;
       const totalAmount = emp.cheques.reduce((sum, cheque) => sum + cheque.amount, 0);
       const statusCounts = emp.cheques.reduce((acc, cheque) => {
@@ -331,7 +331,7 @@ export default async function handler(req, res) {
         amount: stat._sum.amount || 0,
       })),
       departmentStats: departmentData,
-      employeeStats: employeeData,
+      studentStats: studentData,
       serviceProviderStats: serviceProviderData,
       trendData: trendData.map(item => ({
         date: item.issueDate.toISOString().split('T')[0],
@@ -350,7 +350,7 @@ export default async function handler(req, res) {
       filters: {
         period,
         departmentId,
-        employeeId,
+        studentId,
         status,
         bankName,
         minAmount,

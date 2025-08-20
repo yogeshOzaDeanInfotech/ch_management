@@ -30,6 +30,7 @@ export default function DataTable({
   onBulkAdd,
   onRefresh,
   onExport,
+  onRowClick,
   actions = true,
   searchable = true,
   sortable = true,
@@ -279,7 +280,10 @@ export default function DataTable({
                 paginatedData.map((item, index) => (
                   <TableRow
                     key={index}
-                    className="hover:bg-blue-50/50 transition-colors duration-200 border-b border-gray-100"
+                    className={`hover:bg-blue-50/50 transition-colors duration-200 border-b border-gray-100 ${
+                      onRowClick ? 'cursor-pointer' : ''
+                    }`}
+                    onClick={() => onRowClick && onRowClick(item)}
                   >
                     {columns.map((column, colIndex) => (
                       <TableCell key={colIndex} className="py-4 text-gray-700">
@@ -293,7 +297,10 @@ export default function DataTable({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => onEdit(item)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEdit(item);
+                              }}
                               className="hover:bg-blue-50 hover:border-blue-300 transition-all duration-200 transform hover:scale-105"
                             >
                               <Edit className="h-4 w-4" />
@@ -303,7 +310,10 @@ export default function DataTable({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => onDelete(item)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDelete(item);
+                              }}
                               className="hover:bg-red-50 hover:border-red-300 hover:text-red-600 transition-all duration-200 transform hover:scale-105"
                             >
                               <Trash2 className="h-4 w-4" />

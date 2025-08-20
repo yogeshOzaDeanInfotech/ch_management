@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
-import { generateEmployeeId } from '../../../lib/utils';
+import { generateStudentId } from '../../../lib/utils';
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from '../../../lib/audit';
 
 export default async function handler(req, res) {
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 
         const whereClause = departmentId ? { departmentId } : {};
 
-        const employees = await prisma.employee.findMany({
+        const students = await prisma.student.findMany({
           where: whereClause,
           include: {
             department: {
@@ -42,9 +42,9 @@ export default async function handler(req, res) {
           },
         });
 
-        res.status(200).json(employees);
+        res.status(200).json(students);
       } catch (error) {
-        console.error('Error fetching employees:', error);
+        console.error('Error fetching students:', error);
         res.status(500).json({ error: 'Internal server error' });
       }
       break;
@@ -87,11 +87,11 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'Department not found' });
         }
 
-        const employeeId = await generateEmployeeId();
+        const studentId = await generateStudentId();
 
         // Prepare data object, only including non-empty values for unique fields
-        const employeeData = {
-          employeeId,
+        const studentData = {
+          studentId,
           name: name.trim(),
           mobile: mobile || null,
           doj: doj ? new Date(doj) : null,
@@ -113,38 +113,38 @@ export default async function handler(req, res) {
 
         // Only include unique fields if they have non-empty string values
         if (email && typeof email === 'string' && email.trim()) {
-          employeeData.email = email.trim();
+          studentData.email = email.trim();
         }
         if (aadhar && typeof aadhar === 'string' && aadhar.trim()) {
-          employeeData.aadhar = aadhar.trim();
+          studentData.aadhar = aadhar.trim();
         }
         if (pan && typeof pan === 'string' && pan.trim()) {
-          employeeData.pan = pan.trim();
+          studentData.pan = pan.trim();
         }
 
         // Check for duplicates manually
         const duplicateChecks = [];
 
-        if (employeeData.email) {
+        if (studentData.email) {
           duplicateChecks.push(
-            prisma.employee.findFirst({
-              where: { email: employeeData.email },
+            prisma.student.findFirst({
+              where: { email: studentData.email },
             })
           );
         }
 
-        if (employeeData.aadhar) {
+        if (studentData.aadhar) {
           duplicateChecks.push(
-            prisma.employee.findFirst({
-              where: { aadhar: employeeData.aadhar },
+            prisma.student.findFirst({
+              where: { aadhar: studentData.aadhar },
             })
           );
         }
 
-        if (employeeData.pan) {
+        if (studentData.pan) {
           duplicateChecks.push(
-            prisma.employee.findFirst({
-              where: { pan: employeeData.pan },
+            prisma.student.findFirst({
+              where: { pan: studentData.pan },
             })
           );
         }
@@ -153,28 +153,28 @@ export default async function handler(req, res) {
 
         for (let i = 0; i < duplicates.length; i++) {
           if (duplicates[i]) {
-            if (employeeData.email && duplicates[i].email === employeeData.email) {
+            if (studentData.email && duplicates[i].email === studentData.email) {
               return res.status(400).json({
-                error: 'Employee with this email already exists. Please use a different email.',
+                error: 'Student with this email already exists. Please use a different email.',
               });
             }
-            if (employeeData.aadhar && duplicates[i].aadhar === employeeData.aadhar) {
+            if (studentData.aadhar && duplicates[i].aadhar === studentData.aadhar) {
               return res.status(400).json({
                 error:
-                  'Employee with this Aadhaar number already exists. Please use a different Aadhaar number.',
+                  'Student with this Aadhaar number already exists. Please use a different Aadhaar number.',
               });
             }
-            if (employeeData.pan && duplicates[i].pan === employeeData.pan) {
+            if (studentData.pan && duplicates[i].pan === studentData.pan) {
               return res.status(400).json({
                 error:
-                  'Employee with this PAN number already exists. Please use a different PAN number.',
+                  'Student with this PAN number already exists. Please use a different PAN number.',
               });
             }
           }
         }
 
-        const employee = await prisma.employee.create({
-          data: employeeData,
+        const student = await prisma.student.create({
+          data: studentData,
           include: {
             department: {
               select: {
@@ -189,17 +189,17 @@ export default async function handler(req, res) {
         await createAuditLog(
           session.user.id,
           AUDIT_ACTIONS.CREATE,
-          ENTITY_TYPES.EMPLOYEE,
-          employee.id,
+          ENTITY_TYPES.STUDENT,
+          student.id,
           {
-            name: employee.name,
+            name: student.name,
             department: department.name,
           }
         );
 
-        res.status(201).json(employee);
+        res.status(201).json(student);
       } catch (error) {
-        console.error('Error creating employee:', error, 'code:', error.code, 'meta:', error.meta);
+        console.error('Error creating student:', error, 'code:', error.code, 'meta:', error.meta);
         res.status(500).json({ error: 'Internal server error' });
       }
       break;

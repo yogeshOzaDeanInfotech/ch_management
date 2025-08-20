@@ -19,7 +19,7 @@ export default async function handler(req, res) {
         const cheque = await prisma.cheque.findUnique({
           where: { id },
           include: {
-            allocatedEmployee: {
+            allocatedStudent: {
               select: {
                 id: true,
                 name: true,
@@ -59,7 +59,7 @@ export default async function handler(req, res) {
           amount,
           issueDate,
           status,
-          allocatedEmployeeId,
+          allocatedStudentId,
           serviceProviderId,
           depositDate,
           rejectionReason,
@@ -67,16 +67,16 @@ export default async function handler(req, res) {
           imageUrl,
         } = req.body;
 
-        if (!chequeNo || !amount || !issueDate || !allocatedEmployeeId) {
+        if (!chequeNo || !amount || !issueDate || !allocatedStudentId) {
           return res.status(400).json({
-            error: 'Cheque number, amount, issue date, and allocated employee are required',
+            error: 'Cheque number, amount, issue date, and allocated student are required',
           });
         }
 
         const existingCheque = await prisma.cheque.findUnique({
           where: { id },
           include: {
-            allocatedEmployee: {
+            allocatedStudent: {
               include: {
                 department: true,
               },
@@ -88,16 +88,16 @@ export default async function handler(req, res) {
           return res.status(404).json({ error: 'Cheque not found' });
         }
 
-        // Check if employee exists
-        const employee = await prisma.employee.findUnique({
-          where: { id: allocatedEmployeeId },
+        // Check if student exists
+        const student = await prisma.student.findUnique({
+          where: { id: allocatedStudentId },
           include: {
             department: true,
           },
         });
 
-        if (!employee) {
-          return res.status(400).json({ error: 'Employee not found' });
+        if (!student) {
+          return res.status(400).json({ error: 'Student not found' });
         }
 
         // Only allow user to update chequeNo, amount, and issueDate
@@ -114,7 +114,7 @@ export default async function handler(req, res) {
             amount: parseFloat(amount),
             issueDate: new Date(issueDate),
             status: status || 'NEW',
-            allocatedEmployeeId,
+            allocatedStudentId,
             serviceProviderId: serviceProviderId || null,
             depositDate: depositDate ? new Date(depositDate) : null,
             rejectionReason: rejectionReason || null,
@@ -127,7 +127,7 @@ export default async function handler(req, res) {
           where: { id },
           data: updateData,
           include: {
-            allocatedEmployee: {
+            allocatedStudent: {
               select: {
                 id: true,
                 name: true,
@@ -159,8 +159,8 @@ export default async function handler(req, res) {
             chequeNo: cheque.chequeNo,
             oldStatus: existingCheque.status,
             newStatus: cheque.status,
-            oldEmployee: existingCheque.allocatedEmployee.name,
-            newEmployee: employee.name,
+            oldStudent: existingCheque.allocatedStudent.name,
+            newStudent: student.name,
           }
         );
 
@@ -182,7 +182,7 @@ export default async function handler(req, res) {
         const existingCheque = await prisma.cheque.findUnique({
           where: { id },
           include: {
-            allocatedEmployee: {
+            allocatedStudent: {
               include: {
                 department: true,
               },
@@ -202,8 +202,8 @@ export default async function handler(req, res) {
         await createAuditLog(session.user.id, AUDIT_ACTIONS.DELETE, ENTITY_TYPES.CHEQUE, id, {
           chequeNo: existingCheque.chequeNo,
           amount: existingCheque.amount,
-          employee: existingCheque.allocatedEmployee.name,
-          department: existingCheque.allocatedEmployee.department.name,
+          student: existingCheque.allocatedStudent.name,
+          department: existingCheque.allocatedStudent.department.name,
         });
 
         res.status(200).json({

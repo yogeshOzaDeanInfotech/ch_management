@@ -10,6 +10,7 @@ import { FormDialog, ConfirmDialog } from '../components/forms/enhanced-dialog';
 import { FormField, FormSection } from '../components/forms/form-field';
 import { BulkChequeDialog } from '../components/forms/bulk-cheque-dialog';
 import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
 import {
   Receipt,
   DollarSign,
@@ -26,6 +27,7 @@ import {
   CreditCard,
   AlertCircle,
   Plus,
+  Download,
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
 import { useSession } from 'next-auth/react';
@@ -42,7 +44,7 @@ const chequeSchema = z
       ),
     issueDate: z.string().min(1, 'Issue date is required'),
     status: z.enum(['NEW', 'CANCELLED', 'PASS', 'REVERT', 'HOLD']),
-    allocatedEmployeeId: z.string().min(1, 'Employee is required'),
+    allocatedStudentId: z.string().min(1, 'Student is required'),
     serviceProviderId: z.string().optional(),
     depositDate: z.string().optional(),
     rejectionReason: z.string().optional(),
@@ -69,9 +71,9 @@ const fetchCheques = async () => {
   return response.json();
 };
 
-const fetchEmployees = async () => {
-  const response = await fetch('/api/employees');
-  if (!response.ok) throw new Error('Failed to fetch employees');
+const fetchStudents = async () => {
+  const response = await fetch('/api/students');
+  if (!response.ok) throw new Error('Failed to fetch students');
   return response.json();
 };
 
@@ -136,6 +138,8 @@ export default function Cheques() {
   const [editingCheque, setEditingCheque] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [chequeToDelete, setChequeToDelete] = useState(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [viewingCheque, setViewingCheque] = useState(null);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
 
   const queryClient = useQueryClient();
@@ -150,9 +154,9 @@ export default function Cheques() {
     queryFn: fetchCheques,
   });
 
-  const { data: employees } = useQuery({
-    queryKey: ['employees'],
-    queryFn: fetchEmployees,
+  const { data: students } = useQuery({
+    queryKey: ['students'],
+    queryFn: fetchStudents,
   });
 
   const { data: departments } = useQuery({
@@ -246,7 +250,7 @@ export default function Cheques() {
     resolver: zodResolver(chequeSchema),
   });
 
-  const watchedEmployeeId = watch('allocatedEmployeeId');
+  const watchedStudentId = watch('allocatedStudentId');
   const watchedStatus = watch('status');
   const watchedChequeNo = watch('chequeNo');
   const watchedAmount = watch('amount');
@@ -277,7 +281,7 @@ export default function Cheques() {
       amount: cheque.amount?.toString() || '',
       issueDate: cheque.issueDate ? new Date(cheque.issueDate).toISOString().split('T')[0] : '',
       status: cheque.status || 'NEW',
-      allocatedEmployeeId: cheque.allocatedEmployeeId || '',
+      allocatedStudentId: cheque.allocatedStudentId || '',
       serviceProviderId: cheque.serviceProviderId || '',
       depositDate: cheque.depositDate
         ? new Date(cheque.depositDate).toISOString().split('T')[0]
@@ -295,6 +299,11 @@ export default function Cheques() {
     setDeleteDialogOpen(true);
   };
 
+  const handleView = cheque => {
+    setViewingCheque(cheque);
+    setViewDialogOpen(true);
+  };
+
   const handleAdd = () => {
     setEditingCheque(null);
     reset({
@@ -302,7 +311,7 @@ export default function Cheques() {
       amount: '',
       issueDate: '',
       status: 'NEW',
-      allocatedEmployeeId: '',
+      allocatedStudentId: '',
       serviceProviderId: '',
       depositDate: '',
       rejectionReason: '',
@@ -319,7 +328,7 @@ export default function Cheques() {
       amount: '',
       issueDate: '',
       status: 'HOLD',
-      allocatedEmployeeId: '',
+      allocatedStudentId: '',
       imageUrl: '',
     });
     setBulkDialogOpen(true);
@@ -330,7 +339,7 @@ export default function Cheques() {
     const promises = data.cheques.map(cheque =>
       createCheque({
         ...cheque,
-        allocatedEmployeeId: data.employeeId,
+        allocatedStudentId: data.studentId,
       })
     );
 
@@ -345,7 +354,7 @@ export default function Cheques() {
           amount: '',
           issueDate: '',
           status: 'NEW',
-          allocatedEmployeeId: '',
+          allocatedStudentId: '',
           imageUrl: '',
         });
         toast.success(`✅ Successfully created ${data.cheques.length} cheques!`, {
@@ -396,17 +405,17 @@ export default function Cheques() {
     },
 
     {
-      header: 'Assigned Employee',
-      key: 'allocatedEmployee',
+      header: 'Assigned Student',
+      key: 'allocatedStudent',
       render: cheque => (
         <div className="flex items-center gap-2">
           <User className="h-4 w-4 text-gray-500" />
           <div>
             <div className="font-medium text-gray-900">
-              {cheque.allocatedEmployee?.name || 'Unassigned'}
+              {cheque.allocatedStudent?.name || 'Unassigned'}
             </div>
             <div className="text-sm text-gray-500">
-              {cheque.allocatedEmployee?.department?.name || 'No Department'}
+              {cheque.allocatedStudent?.department?.name || 'No Department'}
             </div>
           </div>
         </div>
@@ -512,8 +521,8 @@ export default function Cheques() {
     },
   ];
 
-  const employeeOptions =
-    employees?.map(emp => ({
+  const studentOptions =
+    students?.map(emp => ({
       value: emp.id,
       label: emp.name,
       description: emp.department?.name || 'No Department',
@@ -528,8 +537,8 @@ export default function Cheques() {
       icon: Building2,
     })) || [];
 
-  // Group employees by department
-  const employeesByDepartment = employees?.reduce((acc, emp) => {
+  // Group students by department
+  const studentsByDepartment = students?.reduce((acc, emp) => {
     const deptName = emp.department?.name || 'No Department';
     if (!acc[deptName]) {
       acc[deptName] = [];
@@ -559,6 +568,8 @@ export default function Cheques() {
             columns={columns}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onView={handleView}
+            onRowClick={handleView}
             onBulkAdd={handleBulkAdd}
             onRefresh={handleRefresh}
             loading={isLoading}
@@ -650,16 +661,16 @@ export default function Cheques() {
                 />
                 <div className="md:col-span-2">
                   <FormField
-                    label="Assigned Employee"
-                    name="allocatedEmployeeId"
+                    label="Assigned Student"
+                    name="allocatedStudentId"
                     type="select"
-                    placeholder="Select employee"
+                    placeholder="Select student"
                     control={control}
-                    options={employeeOptions}
-                    error={errors.allocatedEmployeeId}
+                    options={studentOptions}
+                    error={errors.allocatedStudentId}
                     required={true}
                     icon={User}
-                    description="Choose the employee responsible for this cheque"
+                    description="Choose the student responsible for this cheque"
                     className="min-w-full"
                     disabled={editingCheque && session?.user?.role === 'user' ? true : undefined}
                   />
@@ -736,7 +747,7 @@ export default function Cheques() {
           <BulkChequeDialog
             open={bulkDialogOpen}
             onOpenChange={setBulkDialogOpen}
-            employees={employees}
+            students={students}
             departments={departments}
             onSubmit={handleBulkSubmit}
             isLoading={createMutation.isLoading}
@@ -762,6 +773,179 @@ export default function Cheques() {
             variant="destructive"
             icon={Trash2}
           />
+
+          {/* View Cheque Dialog */}
+          <FormDialog
+            open={viewDialogOpen}
+            onOpenChange={setViewDialogOpen}
+            title={`Cheque Details - ${viewingCheque?.chequeNo}`}
+            description="View cheque information and details"
+            onSubmit={() => setViewDialogOpen(false)}
+            isLoading={false}
+            isEdit={false}
+            isView={true}
+            size="lg"
+          >
+            {viewingCheque && (
+              <div className="space-y-6">
+                {/* Section 1: Cheque Information */}
+                <FormSection
+                  title="💰 Cheque Information"
+                  description="Basic cheque details and identification"
+                >
+                  <div className="space-y-6">
+                    {/* Cheque Details */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Cheque Number</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Receipt className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900 font-mono">{viewingCheque.chequeNo}</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Amount</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <DollarSign className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900 font-semibold">{formatCurrency(viewingCheque.amount)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Issue Date and Status */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Issue Date</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Calendar className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900">{formatDate(viewingCheque.issueDate)}</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Status</label>
+                        <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                          {getStatusBadge(viewingCheque.status)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </FormSection>
+
+                {/* Section 2: Assignment Information */}
+                <FormSection
+                  title="👤 Assignment Information"
+                  description="Student and service provider assignment"
+                >
+                  <div className="space-y-6">
+                    {/* Student Assignment */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Assigned Student</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <User className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900">
+                            {students?.find(emp => emp.id === viewingCheque.allocatedStudentId)?.name || 'Not assigned'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Service Provider</label>
+                        <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                          <Building2 className="h-4 w-4 text-gray-500" />
+                          <span className="text-gray-900">
+                            {serviceProviders?.find(sp => sp.id === viewingCheque.serviceProviderId)?.name || 'Not assigned'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Deposit Date */}
+                    {viewingCheque.depositDate && (
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <label className="text-sm font-medium text-gray-700">Deposit Date</label>
+                          <div className="mt-1 flex items-center gap-2 p-3 bg-gray-50 rounded-md">
+                            <Calendar className="h-4 w-4 text-gray-500" />
+                            <span className="text-gray-900">{formatDate(viewingCheque.depositDate)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </FormSection>
+
+                {/* Section 3: Additional Information */}
+                {(viewingCheque.rejectionReason || viewingCheque.additionalNotes) && (
+                  <FormSection
+                    title="📝 Additional Information"
+                    description="Rejection reasons and additional notes"
+                  >
+                    <div className="space-y-6">
+                      {/* Rejection Reason */}
+                      {viewingCheque.rejectionReason && (
+                        <div className="grid grid-cols-1 gap-4">
+                          <div>
+                            <label className="text-sm font-medium text-gray-700">Rejection Reason</label>
+                            <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                              <span className="text-gray-900">{viewingCheque.rejectionReason}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Additional Notes */}
+                      {viewingCheque.additionalNotes && (
+                        <div className="grid grid-cols-1 gap-4">
+                          <div>
+                            <label className="text-sm font-medium text-gray-700">Additional Notes</label>
+                            <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                              <span className="text-gray-900">{viewingCheque.additionalNotes}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </FormSection>
+                )}
+
+                {/* Section 4: Cheque Image */}
+                {viewingCheque.imageUrl && (
+                  <FormSection
+                    title="🖼️ Cheque Image"
+                    description="Uploaded cheque image"
+                  >
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700">Cheque Image</label>
+                        <div className="mt-2">
+                          <img
+                            src={viewingCheque.imageUrl}
+                            alt="Cheque"
+                            className="max-w-full h-auto rounded-lg border border-gray-200"
+                            style={{ maxHeight: '300px' }}
+                          />
+                        </div>
+                        <div className="mt-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.open(viewingCheque.imageUrl, '_blank')}
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            View Full Size
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </FormSection>
+                )}
+              </div>
+            )}
+          </FormDialog>
         </div>
       </div>
     </ProtectedPage>

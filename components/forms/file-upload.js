@@ -1,11 +1,12 @@
 import React from "react";
 import { Button } from "../ui/button";
+import { Upload, X } from "lucide-react";
 
 export function FileUpload({
-    label,
-    accept,
-    onChange,
-    required = false,
+    onUpload,
+    uploading = false,
+    acceptedFiles = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx'],
+    maxFiles = 5,
     className = "",
 }) {
     const inputRef = React.useRef(null);
@@ -14,12 +15,26 @@ export function FileUpload({
         inputRef.current?.click();
     };
 
-    const handleChange = (e) => {
-        const file = e.target.files?.[0];
-        if (file && onChange) {
-            onChange(file);
+    const handleChange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        
+        if (files.length > 0 && onUpload) {
+            for (const file of files) {
+                try {
+                    await onUpload(file);
+                } catch (error) {
+                    console.error('File upload failed:', error);
+                }
+            }
+        }
+        
+        // Reset input
+        if (inputRef.current) {
+            inputRef.current.value = '';
         }
     };
+
+    const acceptString = acceptedFiles.join(',');
 
     return (
         <div className={`w-full ${className}`}>
@@ -27,18 +42,23 @@ export function FileUpload({
                 type="file"
                 ref={inputRef}
                 className="hidden"
-                accept={accept}
+                accept={acceptString}
                 onChange={handleChange}
-                required={required}
+                multiple={maxFiles > 1}
             />
             <Button
                 type="button"
                 variant="outline"
                 className="w-full"
                 onClick={handleClick}
+                disabled={uploading}
             >
-                {label}
+                <Upload className="h-4 w-4 mr-2" />
+                {uploading ? 'Uploading...' : `Upload Files (${acceptedFiles.join(', ')})`}
             </Button>
+            <p className="text-xs text-gray-500 mt-1">
+                Max {maxFiles} file{maxFiles > 1 ? 's' : ''} • {acceptedFiles.join(', ')}
+            </p>
         </div>
     );
 }

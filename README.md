@@ -1,6 +1,6 @@
 # Cheque Management System
 
-A full-stack web application for managing cheques, employees, and departments with comprehensive reporting and audit trails.
+A full-stack web application for managing cheques, students, and departments with comprehensive reporting and audit trails.
 
 ## 🚀 Features
 
@@ -8,7 +8,7 @@ A full-stack web application for managing cheques, employees, and departments wi
 
 -   **Multi-Admin Authentication**: Secure login system with NextAuth.js
 -   **Department Management**: Create, read, update, and delete departments
--   **Employee Management**: Comprehensive employee records with detailed information
+-   **Student Management**: Comprehensive student records with detailed information
 -   **Cheque Management**: Track cheques with status management (Hold, Pass, Revert, Cancelled)
 -   **Dashboard Analytics**: Real-time statistics and charts
 -   **Audit Logging**: Complete audit trail for all admin actions
@@ -132,15 +132,15 @@ After running the seed script, you can log in with:
 -   `id`: Unique identifier
 -   `name`: Department name (unique)
 -   `createdAt`, `updatedAt`: Timestamps
--   **Relations**: Has many employees
+-   **Relations**: Has many students
 
-#### Employee
+#### Student
 
 -   `id`: Unique identifier
--   `name`: Employee name
+-   `name`: Student name
 -   `mobile`, `email`: Contact information
 -   `doj`: Date of joining
--   `skills`: Employee skills
+-   `skills`: Student skills
 -   `aadhar`, `pan`: Government IDs
 -   `dob`: Date of birth
 -   `qualification`: Educational qualification
@@ -160,20 +160,20 @@ After running the seed script, you can log in with:
 -   `amount`: Cheque amount
 -   `issueDate`: Issue date
 -   `status`: Enum (NEW, CANCELLED, PASS, REVERT, HOLD)
--   `allocatedEmployeeId`: Foreign key to Employee
+-   `allocatedStudentId`: Foreign key to Student
 -   `serviceProviderId`: Foreign key to ServiceProvider (optional)
 -   `depositDate`: Date when cheque was deposited (optional)
 -   `rejectionReason`: Reason for rejection (optional)
 -   `additionalNotes`: Additional notes (optional)
 -   `imageUrl`: Optional cheque image
--   **Relations**: Belongs to Employee, optional ServiceProvider
+-   **Relations**: Belongs to Student, optional ServiceProvider
 
 #### AuditLog
 
 -   `id`: Unique identifier
 -   `adminId`: Foreign key to User
 -   `action`: Action type (CREATE, UPDATE, DELETE)
--   `entityType`: Entity type (DEPARTMENT, EMPLOYEE, CHEQUE)
+-   `entityType`: Entity type (DEPARTMENT, STUDENT, CHEQUE)
 -   `entityId`: ID of the affected entity
 -   `timestamp`: Action timestamp
 -   `details`: Additional action details (JSON)
@@ -191,21 +191,21 @@ After running the seed script, you can log in with:
 
 -   Create new departments
 -   Edit existing departments
--   Delete departments (only if no employees assigned)
--   View employee count per department
+-   Delete departments (only if no students assigned)
+-   View student count per department
 
-### Employee Management
+### Student Management
 
--   Add new employees with comprehensive details
--   Edit employee information
--   Delete employees (only if no cheques assigned)
--   View employee cheque history
+-   Add new students with comprehensive details
+-   Edit student information
+-   Delete students (only if no cheques assigned)
+-   View student cheque history
 
 ### Cheque Management
 
 -   Create new cheques
 -   Update cheque status
--   Assign cheques to employees
+-   Assign cheques to students
 -   Track cheque lifecycle
 -   Upload cheque images (optional)
 
@@ -278,7 +278,7 @@ This application uses Vercel Blob for file storage in production. To set it up:
 
 ### File Upload Features
 
--   **Avatar Upload**: Employee profile pictures
+-   **Avatar Upload**: Student profile pictures
 -   **Document Upload**: Aadhaar and PAN card documents with preview
 -   **Other Documents**: Additional files with descriptions and previews
 -   **Supported Formats**: JPG, PNG, PDF, DOC, DOCX (up to 10MB)
@@ -306,13 +306,13 @@ npm run db:push
 -   `PUT /api/departments/[id]`: Update department
 -   `DELETE /api/departments/[id]`: Delete department
 
-### Employee Endpoints
+### Student Endpoints
 
--   `GET /api/employees`: Get all employees
--   `POST /api/employees`: Create employee
--   `GET /api/employees/[id]`: Get employee by ID
--   `PUT /api/employees/[id]`: Update employee
--   `DELETE /api/employees/[id]`: Delete employee
+-   `GET /api/students`: Get all students
+-   `POST /api/students`: Create student
+-   `GET /api/students/[id]`: Get student by ID
+-   `PUT /api/students/[id]`: Update student
+-   `DELETE /api/students/[id]`: Delete student
 
 ### Cheque Endpoints
 
@@ -367,7 +367,7 @@ ch_management/
 │   ├── auth/            # Authentication pages
 │   ├── dashboard.js     # Dashboard page
 │   ├── departments.js   # Department management
-│   ├── employees.js     # Employee management
+│   ├── students.js     # Student management
 │   ├── cheques.js       # Cheque management
 │   └── _app.js          # App configuration
 ├── prisma/              # Database schema
@@ -401,7 +401,7 @@ For support and questions:
 
 -   **v1.0.0**: Initial release with core features
     -   Multi-admin authentication
-    -   Department, Employee, and Cheque management
+    -   Department, Student, and Cheque management
     -   Dashboard with analytics
     -   Audit logging
     -   Responsive design

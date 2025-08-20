@@ -65,7 +65,7 @@ const getEntityIcon = entityType => {
   switch (entityType) {
     case 'DEPARTMENT':
       return Building2;
-    case 'EMPLOYEE':
+    case 'STUDENT':
       return User;
     case 'CHEQUE':
       return Receipt;
@@ -82,7 +82,7 @@ const getEntityColor = entityType => {
   switch (entityType) {
     case 'DEPARTMENT':
       return 'bg-purple-50 text-purple-700 border-purple-200';
-    case 'EMPLOYEE':
+    case 'STUDENT':
       return 'bg-blue-50 text-blue-700 border-blue-200';
     case 'CHEQUE':
       return 'bg-green-50 text-green-700 border-green-200';

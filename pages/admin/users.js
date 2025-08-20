@@ -15,6 +15,8 @@ export default function UserManagement() {
   const [editingUser, setEditingUser] = useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [viewingUser, setViewingUser] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [formLoading, setFormLoading] = useState(false);
 
@@ -48,6 +50,11 @@ export default function UserManagement() {
   const handleDelete = user => {
     setUserToDelete(user);
     setDeleteDialogOpen(true);
+  };
+
+  const handleView = user => {
+    setViewingUser(user);
+    setViewDialogOpen(true);
   };
 
   const handleFormChange = e => {
@@ -138,6 +145,8 @@ export default function UserManagement() {
           columns={columns}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onView={handleView}
+          onRowClick={handleView}
           onAdd={handleAdd}
           loading={loading}
           searchable={true}
@@ -205,6 +214,106 @@ export default function UserManagement() {
           actionLabel="Delete User"
           actionVariant="destructive"
         />
+
+        {/* View User Dialog */}
+        <FormDialog
+          open={viewDialogOpen}
+          onOpenChange={setViewDialogOpen}
+          title={`User Details - ${viewingUser?.name}`}
+          description="View user information and details"
+          onSubmit={() => setViewDialogOpen(false)}
+          isLoading={false}
+          isEdit={false}
+          isView={true}
+          size="lg"
+        >
+          {viewingUser && (
+            <div className="space-y-6">
+              {/* Section 1: Basic Information */}
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">👤 Basic Information</h3>
+                  <p className="text-sm text-gray-600 mb-4">User account details and identification</p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Full Name</label>
+                    <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                      <span className="text-gray-900 font-semibold">{viewingUser.name}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Email Address</label>
+                    <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                      <span className="text-gray-900">{viewingUser.email}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Account Information */}
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">🔐 Account Information</h3>
+                  <p className="text-sm text-gray-600 mb-4">Account role and access details</p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">User Role</label>
+                    <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                      <span className="text-gray-900 capitalize">{viewingUser.role || 'user'}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Account Status</label>
+                    <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        <span className="text-sm font-medium text-green-700 bg-green-50 px-2 py-1 rounded-full">
+                          Active
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Timestamps */}
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">📅 Timestamps</h3>
+                  <p className="text-sm text-gray-600 mb-4">Account creation and update information</p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Created Date</label>
+                    <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                      <span className="text-gray-900">
+                        {new Date(viewingUser.createdAt).toLocaleDateString()} at{' '}
+                        {new Date(viewingUser.createdAt).toLocaleTimeString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-gray-700">Last Updated</label>
+                    <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                      <span className="text-gray-900">
+                        {new Date(viewingUser.updatedAt).toLocaleDateString()} at{' '}
+                        {new Date(viewingUser.updatedAt).toLocaleTimeString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </FormDialog>
       </div>
     </ProtectedPage>
   );
