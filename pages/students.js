@@ -162,6 +162,7 @@ export default function Students() {
   const { data: studentsData, isLoading, refetch } = useQuery({
     queryKey: ['students', filters, paginationState],
     queryFn: () => fetchStudents({ ...filters, ...paginationState }),
+    placeholderData: prev => prev,
   });
 
   const { data: departments } = useQuery({

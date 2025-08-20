@@ -159,6 +159,7 @@ export default function Cheques() {
   const { data: chequesData, isLoading, refetch } = useQuery({
     queryKey: ['cheques', filters, paginationState],
     queryFn: () => fetchCheques({ ...filters, ...paginationState }),
+    placeholderData: prev => prev,
   });
 
   const { data: students } = useQuery({

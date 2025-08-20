@@ -135,6 +135,7 @@ export default function EmployeeRepository() {
   } = useQuery({
     queryKey: ['employees', filters, pagination],
     queryFn: () => fetchEmployees({ ...filters, ...pagination }),
+    placeholderData: prev => prev,
   });
 
   const createMutation = useMutation({

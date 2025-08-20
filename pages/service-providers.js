@@ -92,6 +92,7 @@ export default function ServiceProviders() {
   const { data: serviceProvidersData, isLoading, refetch } = useQuery({
     queryKey: ['service-providers', filters, paginationState],
     queryFn: () => fetchServiceProviders({ ...filters, ...paginationState }),
+    placeholderData: prev => prev,
   });
 
   const createMutation = useMutation({

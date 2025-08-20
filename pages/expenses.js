@@ -190,6 +190,7 @@ export default function Expenses() {
   } = useQuery({
     queryKey: ['expenses', filters, pagination],
     queryFn: () => fetchExpenses({ ...filters, ...pagination }),
+    placeholderData: prev => prev,
   });
 
   const createMutation = useMutation({

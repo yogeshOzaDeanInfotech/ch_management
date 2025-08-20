@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
 import bcrypt from 'bcryptjs';
-import { getPaginationParams, buildPaginationMeta } from '../../../lib/api-helpers';
+import { getPaginationParams, buildPaginationMeta, ensureSortParams } from '../../../lib/api-helpers';
 
 export default async function handler(req, res) {
   const session = await getServerSession(req, res, authOptions);
@@ -15,8 +15,14 @@ export default async function handler(req, res) {
 
   switch (method) {
     case 'GET': {
-      const { search, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+      const { search } = req.query;
       const { page, pageSize, skip, take } = getPaginationParams(req.query);
+      const { sortBy, sortOrder } = ensureSortParams(
+        req.query.sortBy || 'createdAt',
+        req.query.sortOrder || 'desc',
+        ['name', 'email', 'createdAt', 'updatedAt'],
+        'createdAt'
+      );
 
       const whereClause = { role: 'user' };
       if (search) {

@@ -81,6 +81,7 @@ export default function Departments() {
   const { data: departmentsData, isLoading, refetch } = useQuery({
     queryKey: ['departments', filters, paginationState],
     queryFn: () => fetchDepartments({ ...filters, ...paginationState }),
+    placeholderData: prev => prev,
   });
 
   const createMutation = useMutation({
@@ -223,7 +224,7 @@ export default function Departments() {
       render: department => (
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-gray-500" />
-          <span className="font-medium text-gray-900">{department.students?.length || 0}</span>
+          <span className="font-medium text-gray-900">{department._count?.students || 0}</span>
           <span className="text-sm text-gray-500">students</span>
         </div>
       ),

@@ -44,12 +44,13 @@ export default async function handler(req, res) {
           ]);
 
           // Compute aggregates for shown providers only
-          const totals = await prisma.cheque.groupBy({
+          const providerIds = providers.map(p => p.id);
+          const totals = providerIds.length > 0 ? await prisma.cheque.groupBy({
             by: ['serviceProviderId'],
-            where: { status: 'PASS', serviceProviderId: { in: providers.map(p => p.id) } },
+            where: { status: 'PASS', serviceProviderId: { in: providerIds } },
             _sum: { amount: true },
             _count: { id: true },
-          });
+          }) : [];
 
           const totalsMap = new Map(totals.map(t => [t.serviceProviderId, t]));
           const serviceProviders = providers.map(p => {

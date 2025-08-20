@@ -14,7 +14,10 @@ import {
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { PieChart, BarChart, LineChart } from '../components/common/Chart';
+import dynamic from 'next/dynamic';
+const PieChart = dynamic(() => import('../components/common/Chart').then(m => m.PieChart), { ssr: false });
+const BarChart = dynamic(() => import('../components/common/Chart').then(m => m.BarChart), { ssr: false });
+const LineChart = dynamic(() => import('../components/common/Chart').then(m => m.LineChart), { ssr: false });
 import DataTable from '../components/common/DataTable';
 import { formatCurrency, formatDate } from '../lib/utils';
 import {
