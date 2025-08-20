@@ -19,22 +19,9 @@ import {
 } from 'lucide-react';
 import { formatDate, formatCurrency } from '../lib/utils';
 
-// Lazy load heavy components
-const StudentFormDialog = dynamic(
-  () => import('../components/forms/StudentFormDialog'),
-  { 
-    loading: () => <Loader2 className="h-6 w-6 animate-spin" />,
-    ssr: false 
-  }
-);
-
-const FilterPanel = dynamic(
-  () => import('../components/common/FilterPanel'),
-  { 
-    loading: () => <div className="h-16" />,
-    ssr: false 
-  }
-);
+// Component placeholders (to be implemented)
+const StudentFormDialog = ({ trigger }) => trigger;
+const FilterPanel = ({ filters }) => null;
 
 // API functions
 const fetchStudents = async (params) => {
@@ -339,7 +326,6 @@ export default function StudentsOptimized() {
           isLoading={isLoading}
           isFetching={isFetching}
           renderRow={renderStudentRow}
-          enableVirtualization={students.length > 50}
           emptyMessage="No students found. Add your first student to get started."
         />
 

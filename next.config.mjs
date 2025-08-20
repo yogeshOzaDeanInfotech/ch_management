@@ -3,9 +3,6 @@ const nextConfig = {
   // Enable React strict mode for better error detection
   reactStrictMode: true,
 
-  // Enable SWC minification for better performance
-  swcMinify: true,
-
   // Optimize images
   images: {
     domains: ['localhost', 'vercel.blob.core.windows.net'],
@@ -19,12 +16,8 @@ const nextConfig = {
 
   // Enable experimental features
   experimental: {
-    // Enable server components
-    serverActions: true,
     // Optimize CSS
     optimizeCss: true,
-    // Enable parallel routes
-    parallelRoutes: true,
   },
 
   // Configure headers for security and caching
