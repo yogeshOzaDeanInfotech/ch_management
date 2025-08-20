@@ -1,4 +1,4 @@
-# Cheque Management System
+# Cheque Management System 
 
 A full-stack web application for managing cheques, students, and departments with comprehensive reporting and audit trails.
 
