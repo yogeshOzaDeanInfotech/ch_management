@@ -64,29 +64,29 @@ const fetchDashboardStats = async (filters, page = 1, pageSize = 10) => {
 };
 
 const fetchDepartments = async () => {
-  const response = await fetch('/api/departments');
+  const response = await fetch('/api/departments?page=1&pageSize=1000');
   if (!response.ok) throw new Error('Failed to fetch departments');
-  return response.json();
+  const data = await response.json();
+  return Array.isArray(data) ? data : data.departments;
 };
 
 const fetchStudents = async () => {
-  const response = await fetch('/api/students');
+  const response = await fetch('/api/students?page=1&pageSize=1000');
   if (!response.ok) throw new Error('Failed to fetch students');
-  return response.json();
+  const data = await response.json();
+  return Array.isArray(data) ? data : data.students;
 };
 
 const fetchBanks = async () => {
-  const response = await fetch('/api/cheques');
-  if (!response.ok) throw new Error('Failed to fetch banks');
-  const cheques = await response.json();
-  const banks = [...new Set(cheques.map(cheque => cheque.bankName))].filter(Boolean);
-  return banks;
+  // Bank name is not a field on Cheque in current schema. Return empty list for now.
+  return [];
 };
 
 const fetchServiceProviders = async () => {
-  const response = await fetch('/api/service-providers');
+  const response = await fetch('/api/service-providers?page=1&pageSize=1000');
   if (!response.ok) throw new Error('Failed to fetch service providers');
-  return response.json();
+  const data = await response.json();
+  return Array.isArray(data) ? data : data.serviceProviders;
 };
 
 const statusColors = {

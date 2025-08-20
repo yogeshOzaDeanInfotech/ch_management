@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
 import bcrypt from 'bcryptjs';
+import { getPaginationParams, buildPaginationMeta } from '../../../lib/api-helpers';
 
 export default async function handler(req, res) {
   const session = await getServerSession(req, res, authOptions);
@@ -14,13 +15,29 @@ export default async function handler(req, res) {
 
   switch (method) {
     case 'GET': {
-      // List all user-role accounts (not admin)
-      const users = await prisma.user.findMany({
-        where: { role: 'user' },
-        select: { id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true },
-        orderBy: { createdAt: 'desc' },
-      });
-      return res.status(200).json(users);
+      const { search, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+      const { page, pageSize, skip, take } = getPaginationParams(req.query);
+
+      const whereClause = { role: 'user' };
+      if (search) {
+        whereClause.OR = [
+          { name: { contains: search, mode: 'insensitive' } },
+          { email: { contains: search, mode: 'insensitive' } },
+        ];
+      }
+
+      const [totalCount, users] = await prisma.$transaction([
+        prisma.user.count({ where: whereClause }),
+        prisma.user.findMany({
+          where: whereClause,
+          select: { id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true },
+          orderBy: { [sortBy]: sortOrder },
+          skip,
+          take,
+        }),
+      ]);
+
+      return res.status(200).json({ users, pagination: buildPaginationMeta(totalCount, page, pageSize) });
     }
     case 'POST': {
       const { name, email, password } = req.body;

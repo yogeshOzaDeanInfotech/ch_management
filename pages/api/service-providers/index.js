@@ -2,6 +2,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from '../../../lib/audit';
+import { getPaginationParams, buildPaginationMeta } from '../../../lib/api-helpers';
+import { cache, cacheKeyFromRequest } from '../../../lib/cache';
 
 export default async function handler(req, res) {
   const session = await getServerSession(req, res, authOptions);
@@ -13,35 +15,56 @@ export default async function handler(req, res) {
   switch (req.method) {
     case 'GET':
       try {
-        const serviceProviders = await prisma.serviceProvider.findMany({
-          include: {
-            cheques: {
-              where: {
-                status: 'PASS',
-              },
+        const { search, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+        const { page, pageSize, skip, take } = getPaginationParams(req.query);
+
+        const whereClause = {};
+        if (search) {
+          whereClause.OR = [{ name: { contains: search, mode: 'insensitive' } }];
+        }
+
+        const cacheKey = cacheKeyFromRequest(req, `serviceProviders:${page}:${pageSize}:${sortBy}:${sortOrder}`);
+        const result = await cache.wrap(cacheKey, 15000, async () => {
+          const [totalCount, providers] = await prisma.$transaction([
+            prisma.serviceProvider.count({ where: whereClause }),
+            prisma.serviceProvider.findMany({
+              where: whereClause,
               select: {
-                amount: true,
+                id: true,
+                name: true,
+                description: true,
+                note: true,
+                createdAt: true,
+                updatedAt: true,
               },
-            },
-          },
-          orderBy: { createdAt: 'desc' },
+              orderBy: { [sortBy]: sortOrder },
+              skip,
+              take,
+            }),
+          ]);
+
+          // Compute aggregates for shown providers only
+          const totals = await prisma.cheque.groupBy({
+            by: ['serviceProviderId'],
+            where: { status: 'PASS', serviceProviderId: { in: providers.map(p => p.id) } },
+            _sum: { amount: true },
+            _count: { id: true },
+          });
+
+          const totalsMap = new Map(totals.map(t => [t.serviceProviderId, t]));
+          const serviceProviders = providers.map(p => {
+            const t = totalsMap.get(p.id);
+            return {
+              ...p,
+              totalAmount: t?._sum?.amount || 0,
+              chequeCount: t?._count?.id || 0,
+            };
+          });
+
+          return { serviceProviders, pagination: buildPaginationMeta(totalCount, page, pageSize) };
         });
 
-        // Calculate amounts for each service provider
-        const serviceProvidersWithAmounts = serviceProviders.map(provider => {
-          const completedCheques = provider.cheques;
-          const totalAmount = completedCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
-          const chequeCount = completedCheques.length;
-
-          return {
-            ...provider,
-            totalAmount,
-            chequeCount,
-            cheques: undefined, // Remove the cheques array from response
-          };
-        });
-
-        res.status(200).json(serviceProvidersWithAmounts);
+        res.status(200).json(result);
       } catch (error) {
         console.error('Error fetching service providers:', error);
         res.status(500).json({ error: 'Failed to fetch service providers' });

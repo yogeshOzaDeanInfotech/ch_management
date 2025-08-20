@@ -21,6 +21,7 @@ model User {
   auditLogs AuditLog[]
 
   @@map("users")
+  @@index([createdAt])
 }
 
 model Department {
@@ -32,6 +33,7 @@ model Department {
   students Student[]
 
   @@map("departments")
+  @@index([createdAt])
 }
 
 model Student {
@@ -64,6 +66,12 @@ model Student {
   cheques    Cheque[]
 
   @@map("students")
+  @@index([departmentId])
+  @@index([name])
+  @@index([aadhar])
+  @@index([pan])
+  @@index([doj])
+  @@index([createdAt])
 }
 
 enum ChequeStatus {
@@ -93,6 +101,12 @@ model Cheque {
   serviceProvider   ServiceProvider? @relation(fields: [serviceProviderId], references: [id], onDelete: SetNull)
 
   @@map("cheques")
+  @@index([issueDate])
+  @@index([allocatedStudentId])
+  @@index([serviceProviderId])
+  @@index([status])
+  @@index([amount])
+  @@index([createdAt])
 }
 
 model ServiceProvider {
@@ -106,6 +120,7 @@ model ServiceProvider {
   cheques Cheque[]
 
   @@map("service_providers")
+  @@index([createdAt])
 }
 
 model AuditLog {
@@ -120,6 +135,10 @@ model AuditLog {
   admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
 
   @@map("audit_logs")
+  @@index([adminId])
+  @@index([timestamp])
+  @@index([entityType])
+  @@index([action])
 }
   
 enum ExpenseType {
@@ -148,6 +167,10 @@ model Expense {
   updatedAt    DateTime    @updatedAt
 
   @@map("expenses")
+  @@index([date])
+  @@index([expenseType])
+  @@index([billCategory])
+  @@index([createdAt])
 }
 
 model EmployeeRepository {
@@ -169,4 +192,10 @@ model EmployeeRepository {
   updatedAt             DateTime @updatedAt
 
   @@map("employee_repository")
+  @@index([createdAt])
+  @@index([applicantName])
+  @@index([companyName])
+  @@index([designation])
+  @@index([skillset])
+  @@index([dateOfJoining])
 }

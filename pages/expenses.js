@@ -522,6 +522,10 @@ export default function Expenses() {
            loading={isLoading}
            paginated={true}
            searchable={true}
+           onSearchChange={value => {
+             setFilters(prev => ({ ...prev, search: value }));
+             setPagination(prev => ({ ...prev, page: 1 }));
+           }}
            sortable={true}
            actions={true}
            emptyMessage="No expenses found. Add your first expense to get started."

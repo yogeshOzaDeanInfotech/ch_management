@@ -27,8 +27,14 @@ const serviceProviderSchema = z.object({
   note: z.string().optional(),
 });
 
-const fetchServiceProviders = async () => {
-  const response = await fetch('/api/service-providers');
+const fetchServiceProviders = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      queryParams.append(key, value);
+    }
+  });
+  const response = await fetch(`/api/service-providers?${queryParams}`);
   if (!response.ok) throw new Error('Failed to fetch service providers');
   return response.json();
 };
@@ -80,13 +86,12 @@ export default function ServiceProviders() {
 
   const queryClient = useQueryClient();
 
-  const {
-    data: serviceProviders,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['service-providers'],
-    queryFn: fetchServiceProviders,
+  const [filters, setFilters] = useState({ search: '' });
+  const [paginationState, setPaginationState] = useState({ page: 1, pageSize: 10 });
+
+  const { data: serviceProvidersData, isLoading, refetch } = useQuery({
+    queryKey: ['service-providers', filters, paginationState],
+    queryFn: () => fetchServiceProviders({ ...filters, ...paginationState }),
   });
 
   const createMutation = useMutation({
@@ -304,7 +309,7 @@ export default function ServiceProviders() {
           <DataTable
             title="Service Providers"
             description="Manage service providers and their details"
-            data={serviceProviders || []}
+            data={serviceProvidersData?.serviceProviders || []}
             columns={columns}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -314,9 +319,15 @@ export default function ServiceProviders() {
             onRefresh={handleRefresh}
             loading={isLoading}
             searchable={true}
+            onSearchChange={value => {
+              setFilters(prev => ({ ...prev, search: value }));
+              setPaginationState(prev => ({ ...prev, page: 1 }));
+            }}
             sortable={true}
             paginated={true}
-            pageSize={10}
+            pagination={serviceProvidersData?.pagination}
+            onPageChange={page => setPaginationState(prev => ({ ...prev, page }))}
+            onPageSizeChange={pageSize => setPaginationState({ page: 1, pageSize })}
             emptyMessage="No service providers found. Create your first service provider to get started!"
             className="shadow-xl"
           />

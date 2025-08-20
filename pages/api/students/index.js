@@ -3,6 +3,8 @@ import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
 import { generateStudentId } from '../../../lib/utils';
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from '../../../lib/audit';
+import { getPaginationParams, buildPaginationMeta } from '../../../lib/api-helpers';
+import { cache, cacheKeyFromRequest } from '../../../lib/cache';
 
 export default async function handler(req, res) {
   const session = await getServerSession(req, res, authOptions);
@@ -16,33 +18,52 @@ export default async function handler(req, res) {
   switch (method) {
     case 'GET':
       try {
-        const { departmentId } = req.query;
+        const { departmentId, search, sortBy = 'name', sortOrder = 'asc' } = req.query;
+        const { page, pageSize, skip, take } = getPaginationParams(req.query);
 
-        const whereClause = departmentId ? { departmentId } : {};
+        const whereClause = {};
+        if (departmentId) whereClause.departmentId = departmentId;
+        if (search) {
+          whereClause.OR = [
+            { name: { contains: search, mode: 'insensitive' } },
+            { email: { contains: search, mode: 'insensitive' } },
+            { mobile: { contains: search, mode: 'insensitive' } },
+          ];
+        }
 
-        const students = await prisma.student.findMany({
-          where: whereClause,
-          include: {
-            department: {
+        const cacheKey = cacheKeyFromRequest(req, `students:${page}:${pageSize}:${sortBy}:${sortOrder}`);
+        const result = await cache.wrap(cacheKey, 15000, async () => {
+          const [totalCount, students] = await prisma.$transaction([
+            prisma.student.count({ where: whereClause }),
+            prisma.student.findMany({
+              where: whereClause,
               select: {
                 id: true,
+                studentId: true,
                 name: true,
+                mobile: true,
+                email: true,
+                doj: true,
+                skills: true,
+                offerCtc: true,
+                qualification: true,
+                post: true,
+                avatarUrl: true,
+                departmentId: true,
+                createdAt: true,
+                updatedAt: true,
+                department: { select: { id: true, name: true } },
               },
-            },
-            cheques: {
-              select: {
-                id: true,
-                chequeNo: true,
-                status: true,
-              },
-            },
-          },
-          orderBy: {
-            name: 'asc',
-          },
+              orderBy: { [sortBy]: sortOrder },
+              skip,
+              take,
+            }),
+          ]);
+
+          return { students, pagination: buildPaginationMeta(totalCount, page, pageSize) };
         });
 
-        res.status(200).json(students);
+        res.status(200).json(result);
       } catch (error) {
         console.error('Error fetching students:', error);
         res.status(500).json({ error: 'Internal server error' });
