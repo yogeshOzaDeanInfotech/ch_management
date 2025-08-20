@@ -1,369 +1,319 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { prisma } from '../../../lib/prisma';
+import { CacheKeys, withCache } from '../../../lib/cache';
+import { ApiResponse, asyncHandler, withPerformanceMonitoring } from '../../../lib/response';
+import { getPaginationParams, buildPaginationMeta } from '../../../lib/pagination';
 
-export default async function handler(req, res) {
+async function handler(req, res, isForCache = false) {
   const session = await getServerSession(req, res, authOptions);
 
   if (!session) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    if (isForCache) throw new Error('Unauthorized');
+    return res.status(401).json(ApiResponse.unauthorized());
   }
 
-  const { method } = req;
-
-  if (method !== 'GET') {
+  if (req.method !== 'GET') {
     res.setHeader('Allow', ['GET']);
-    return res.status(405).end(`Method ${method} Not Allowed`);
+    return res.status(405).json(
+      ApiResponse.error(`Method ${req.method} Not Allowed`, 'METHOD_NOT_ALLOWED', 405)
+    );
   }
 
-  try {
-    const {
-      period = 'all',
-      departmentId,
-      studentId,
-      status,
-      serviceProviderId,
-      bankName,
-      minAmount,
-      maxAmount,
-      startDate,
-      endDate,
-      searchTerm,
-      page = '1',
-      pageSize = '10',
-    } = req.query;
+  return handleGetStats(req, res, isForCache);
+}
 
-    // Build comprehensive where clause
-    let whereClause = {};
+async function handleGetStats(req, res, isForCache) {
+  const {
+    period = 'all',
+    departmentId,
+    studentId,
+    status,
+    serviceProviderId,
+    minAmount,
+    maxAmount,
+    startDate,
+    endDate,
+    searchTerm,
+  } = req.query;
 
-    // Date range filters
-    if (startDate && endDate) {
-      whereClause.issueDate = {
-        gte: new Date(startDate),
-        lte: new Date(endDate),
-      };
-    } else if (period && period !== 'all') {
-      const now = new Date();
-      let dateFilter = {};
+  const { page, pageSize, skip, take } = getPaginationParams(req.query);
 
-      switch (period) {
-        case 'today':
-          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-          dateFilter = { issueDate: { gte: today } };
-          break;
-        case 'weekly':
-          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-          dateFilter = { issueDate: { gte: weekAgo } };
-          break;
-        case 'monthly':
-          const monthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
-          dateFilter = { issueDate: { gte: monthAgo } };
-          break;
-        case 'quarterly':
-          const quarterAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
-          dateFilter = { issueDate: { gte: quarterAgo } };
-          break;
-        case 'yearly':
-          const yearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
-          dateFilter = { issueDate: { gte: yearAgo } };
-          break;
-      }
+  // Build comprehensive where clause
+  let whereClause = {};
+
+  // Date range filters
+  if (startDate && endDate) {
+    whereClause.issueDate = {
+      gte: new Date(startDate),
+      lte: new Date(endDate),
+    };
+  } else if (period && period !== 'all') {
+    const dateFilter = getDateFilterByPeriod(period);
+    if (dateFilter) {
       whereClause = { ...whereClause, ...dateFilter };
     }
+  }
 
-    // Department filter
-    if (departmentId && departmentId !== 'all') {
-      whereClause.allocatedStudent = {
-        ...whereClause.allocatedStudent,
-        departmentId: departmentId,
-      };
-    }
+  // Other filters
+  if (departmentId && departmentId !== 'all') {
+    whereClause.allocatedStudent = {
+      departmentId: departmentId,
+    };
+  }
 
-    // Student filter
-    if (studentId && studentId !== 'all') {
-      whereClause.allocatedStudentId = studentId;
-    }
+  if (studentId && studentId !== 'all') {
+    whereClause.allocatedStudentId = studentId;
+  }
 
-    // Status filter
-    if (status && status !== 'all') {
-      whereClause.status = status;
-    }
+  if (status && status !== 'all') {
+    whereClause.status = status;
+  }
 
-    // Service Provider filter
-    if (serviceProviderId && serviceProviderId !== 'all') {
-      whereClause.serviceProviderId = serviceProviderId;
-    }
+  if (serviceProviderId && serviceProviderId !== 'all') {
+    whereClause.serviceProviderId = serviceProviderId;
+  }
 
-    // Amount range filters
-    if (minAmount || maxAmount) {
-      whereClause.amount = {};
-      if (minAmount) whereClause.amount.gte = parseFloat(minAmount);
-      if (maxAmount) whereClause.amount.lte = parseFloat(maxAmount);
-    }
+  if (minAmount || maxAmount) {
+    whereClause.amount = {};
+    if (minAmount) whereClause.amount.gte = parseFloat(minAmount);
+    if (maxAmount) whereClause.amount.lte = parseFloat(maxAmount);
+  }
 
-    // Search term filter
-    if (searchTerm) {
-      whereClause.OR = [{ chequeNo: { contains: searchTerm, mode: 'insensitive' } }];
-    }
+  if (searchTerm) {
+    whereClause.OR = [{ chequeNo: { contains: searchTerm, mode: 'insensitive' } }];
+  }
 
+  // Execute optimized parallel queries
+  const [
+    chequeStats,
+    totalAmount,
+    departmentStats,
+    recentCheques,
+    totalChequesCount,
+    serviceProviderStats,
+    topStudents,
+  ] = await Promise.all([
     // Get cheque statistics by status
-    const chequeStats = await prisma.cheque.groupBy({
+    prisma.cheque.groupBy({
       by: ['status'],
       where: whereClause,
-      _count: {
-        id: true,
-      },
-      _sum: {
-        amount: true,
-      },
-    });
+      _count: { id: true },
+      _sum: { amount: true },
+    }),
 
-    // Get total counts
-    const totalCheques = await prisma.cheque.count({
+    // Get total amount
+    prisma.cheque.aggregate({
       where: whereClause,
-    });
+      _sum: { amount: true },
+      _count: { id: true },
+    }),
 
-    const totalAmount = await prisma.cheque.aggregate({
+    // Get department statistics (optimized)
+    prisma.$queryRaw`
+      SELECT 
+        d.id,
+        d.name,
+        COUNT(DISTINCT c.id) as "totalCheques",
+        COALESCE(SUM(c.amount), 0) as "totalAmount",
+        COUNT(CASE WHEN c.status = 'NEW' THEN 1 END) as "newCount",
+        COUNT(CASE WHEN c.status = 'PASS' THEN 1 END) as "passCount",
+        COUNT(CASE WHEN c.status = 'CANCELLED' THEN 1 END) as "cancelledCount",
+        COUNT(CASE WHEN c.status = 'REVERT' THEN 1 END) as "revertCount",
+        COUNT(CASE WHEN c.status = 'HOLD' THEN 1 END) as "holdCount"
+      FROM departments d
+      LEFT JOIN students s ON s."departmentId" = d.id
+      LEFT JOIN cheques c ON c."allocatedStudentId" = s.id
+        ${whereClause.issueDate ? prisma.Prisma.sql`AND c."issueDate" BETWEEN ${whereClause.issueDate.gte} AND ${whereClause.issueDate.lte}` : prisma.Prisma.empty}
+        ${status ? prisma.Prisma.sql`AND c.status = ${status}` : prisma.Prisma.empty}
+      GROUP BY d.id, d.name
+      ORDER BY "totalAmount" DESC
+    `,
+
+    // Get recent cheques with pagination
+    prisma.cheque.findMany({
       where: whereClause,
-      _sum: {
-        amount: true,
-      },
-    });
-
-    // Get department-wise statistics
-    const departmentStats = await prisma.department.findMany({
       select: {
         id: true,
-        name: true,
-        students: {
-          select: {
-            cheques: {
-              where: whereClause,
-              select: {
-                id: true,
-                amount: true,
-                status: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    // Process department statistics
-    const departmentData = departmentStats.map(dept => {
-      const allCheques = dept.students.flatMap(emp => emp.cheques);
-      const totalCheques = allCheques.length;
-      const totalAmount = allCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
-
-      const statusCounts = allCheques.reduce((acc, cheque) => {
-        acc[cheque.status] = (acc[cheque.status] || 0) + 1;
-        return acc;
-      }, {});
-
-      return {
-        id: dept.id,
-        name: dept.name,
-        totalCheques,
-        totalAmount,
-        statusCounts,
-      };
-    });
-
-    // Get trend data for line chart (last 30 days)
-    const trendData = await prisma.cheque.groupBy({
-      by: ['issueDate'],
-      where: {
-        ...whereClause,
-        issueDate: {
-          gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-        },
-      },
-      _count: {
-        id: true,
-      },
-      _sum: {
+        chequeNo: true,
         amount: true,
-      },
-      orderBy: {
-        issueDate: 'asc',
-      },
-    });
-
-    // Get total count for pagination
-    const totalChequesCount = await prisma.cheque.count({
-      where: whereClause,
-    });
-
-    // Calculate pagination
-    const currentPage = parseInt(page);
-    const itemsPerPage = parseInt(pageSize);
-    const skip = (currentPage - 1) * itemsPerPage;
-
-    // Recent cheques with enhanced data and pagination
-    const recentCheques = await prisma.cheque.findMany({
-      where: whereClause,
-      include: {
+        issueDate: true,
+        status: true,
         allocatedStudent: {
           select: {
             name: true,
             department: {
-              select: {
-                name: true,
-              },
+              select: { name: true },
             },
           },
         },
         serviceProvider: {
-          select: {
-            name: true,
-            description: true,
-          },
+          select: { name: true },
         },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: { createdAt: 'desc' },
       skip,
-      take: itemsPerPage,
-    });
+      take,
+    }),
 
-    // Get student performance data
-    const studentStats = await prisma.student.findMany({
-      where: {
-        cheques: {
-          some: whereClause,
-        },
+    // Total count for pagination
+    prisma.cheque.count({ where: whereClause }),
+
+    // Service provider statistics (optimized)
+    prisma.$queryRaw`
+      SELECT 
+        sp.id,
+        sp.name,
+        sp.description,
+        COUNT(c.id) as "totalCheques",
+        COALESCE(SUM(c.amount), 0) as "totalAmount",
+        COALESCE(SUM(CASE WHEN c.status = 'PASS' THEN c.amount ELSE 0 END), 0) as "amountPaid",
+        COUNT(CASE WHEN c.status = 'PASS' THEN 1 END) as "completedChequeCount"
+      FROM service_providers sp
+      LEFT JOIN cheques c ON c."serviceProviderId" = sp.id
+        ${whereClause.issueDate ? prisma.Prisma.sql`AND c."issueDate" BETWEEN ${whereClause.issueDate.gte} AND ${whereClause.issueDate.lte}` : prisma.Prisma.empty}
+      GROUP BY sp.id, sp.name, sp.description
+      HAVING COUNT(c.id) > 0
+      ORDER BY "totalAmount" DESC
+      LIMIT 10
+    `,
+
+    // Top students by cheque amount
+    prisma.$queryRaw`
+      SELECT 
+        s.id,
+        s.name,
+        d.name as "departmentName",
+        COUNT(c.id) as "totalCheques",
+        COALESCE(SUM(c.amount), 0) as "totalAmount"
+      FROM students s
+      INNER JOIN departments d ON s."departmentId" = d.id
+      LEFT JOIN cheques c ON c."allocatedStudentId" = s.id
+        ${whereClause.issueDate ? prisma.Prisma.sql`AND c."issueDate" BETWEEN ${whereClause.issueDate.gte} AND ${whereClause.issueDate.lte}` : prisma.Prisma.empty}
+      GROUP BY s.id, s.name, d.name
+      HAVING COUNT(c.id) > 0
+      ORDER BY "totalAmount" DESC
+      LIMIT 10
+    `,
+  ]);
+
+  // Get trend data for the last 30 days (optimized)
+  const trendStartDate = new Date();
+  trendStartDate.setDate(trendStartDate.getDate() - 30);
+  
+  const trendData = await prisma.$queryRaw`
+    SELECT 
+      DATE(c."issueDate") as date,
+      COUNT(c.id) as count,
+      COALESCE(SUM(c.amount), 0) as amount
+    FROM cheques c
+    WHERE c."issueDate" >= ${trendStartDate}
+      ${whereClause.allocatedStudentId ? prisma.Prisma.sql`AND c."allocatedStudentId" = ${whereClause.allocatedStudentId}` : prisma.Prisma.empty}
+      ${whereClause.status ? prisma.Prisma.sql`AND c.status = ${whereClause.status}` : prisma.Prisma.empty}
+    GROUP BY DATE(c."issueDate")
+    ORDER BY date ASC
+  `;
+
+  const pagination = buildPaginationMeta(totalChequesCount, page, pageSize);
+
+  const response = {
+    summary: {
+      totalCheques: totalAmount._count.id,
+      totalAmount: totalAmount._sum.amount || 0,
+      period,
+      averageAmount: totalAmount._count.id > 0 
+        ? (totalAmount._sum.amount || 0) / totalAmount._count.id 
+        : 0,
+    },
+    chequesByStatus: chequeStats.map(stat => ({
+      status: stat.status,
+      count: stat._count.id,
+      amount: stat._sum.amount || 0,
+      percentage: totalAmount._count.id > 0 
+        ? (stat._count.id / totalAmount._count.id * 100).toFixed(2)
+        : 0,
+    })),
+    departmentStats: departmentStats.map(dept => ({
+      id: dept.id,
+      name: dept.name,
+      totalCheques: Number(dept.totalCheques),
+      totalAmount: Number(dept.totalAmount),
+      statusCounts: {
+        NEW: Number(dept.newCount),
+        PASS: Number(dept.passCount),
+        CANCELLED: Number(dept.cancelledCount),
+        REVERT: Number(dept.revertCount),
+        HOLD: Number(dept.holdCount),
       },
-      select: {
-        id: true,
-        name: true,
-        department: {
-          select: {
-            name: true,
-          },
-        },
-        cheques: {
-          where: whereClause,
-          select: {
-            id: true,
-            amount: true,
-            status: true,
-          },
-        },
-      },
-    });
+    })),
+    topStudents: topStudents.map(student => ({
+      id: student.id,
+      name: student.name,
+      department: student.departmentName,
+      totalCheques: Number(student.totalCheques),
+      totalAmount: Number(student.totalAmount),
+    })),
+    serviceProviderStats: serviceProviderStats.map(provider => ({
+      id: provider.id,
+      name: provider.name,
+      description: provider.description,
+      totalCheques: Number(provider.totalCheques),
+      totalAmount: Number(provider.totalAmount),
+      amountPaid: Number(provider.amountPaid),
+      completedChequeCount: Number(provider.completedChequeCount),
+    })),
+    trendData: trendData.map(item => ({
+      date: item.date.toISOString().split('T')[0],
+      count: Number(item.count),
+      amount: Number(item.amount),
+    })),
+    recentCheques,
+    pagination,
+  };
 
-    // Get service provider statistics
-    const serviceProviderStats = await prisma.serviceProvider.findMany({
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        cheques: {
-          where: whereClause,
-          select: {
-            id: true,
-            amount: true,
-            status: true,
-          },
-        },
-      },
-    });
-
-    const serviceProviderData = serviceProviderStats.map(provider => {
-      const allCheques = provider.cheques;
-      const totalCheques = allCheques.length;
-      const totalAmount = allCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
-
-      // Calculate amount paid (only from PASS cheques)
-      const completedCheques = allCheques.filter(cheque => cheque.status === 'PASS');
-      const amountPaid = completedCheques.reduce((sum, cheque) => sum + cheque.amount, 0);
-      const completedChequeCount = completedCheques.length;
-
-      const statusCounts = allCheques.reduce((acc, cheque) => {
-        acc[cheque.status] = (acc[cheque.status] || 0) + 1;
-        return acc;
-      }, {});
-
-      return {
-        id: provider.id,
-        name: provider.name,
-        description: provider.description,
-        totalCheques,
-        totalAmount,
-        amountPaid,
-        completedChequeCount,
-        statusCounts,
-      };
-    });
-
-    const studentData = studentStats.map(emp => {
-      const totalCheques = emp.cheques.length;
-      const totalAmount = emp.cheques.reduce((sum, cheque) => sum + cheque.amount, 0);
-      const statusCounts = emp.cheques.reduce((acc, cheque) => {
-        acc[cheque.status] = (acc[cheque.status] || 0) + 1;
-        return acc;
-      }, {});
-
-      return {
-        id: emp.id,
-        name: emp.name,
-        department: emp.department.name,
-        totalCheques,
-        totalAmount,
-        statusCounts,
-      };
-    });
-
-    const response = {
-      summary: {
-        totalCheques,
-        totalAmount: totalAmount._sum.amount || 0,
-        period,
-        filteredBy: Object.keys(req.query).filter(
-          key => req.query[key] && req.query[key] !== 'all'
-        ),
-      },
-      chequesByStatus: chequeStats.map(stat => ({
-        status: stat.status,
-        count: stat._count.id,
-        amount: stat._sum.amount || 0,
-      })),
-      departmentStats: departmentData,
-      studentStats: studentData,
-      serviceProviderStats: serviceProviderData,
-      trendData: trendData.map(item => ({
-        date: item.issueDate.toISOString().split('T')[0],
-        count: item._count.id,
-        amount: item._sum.amount || 0,
-      })),
-      recentCheques,
-      pagination: {
-        currentPage,
-        totalPages: Math.ceil(totalChequesCount / itemsPerPage),
-        totalItems: totalChequesCount,
-        itemsPerPage,
-        hasNextPage: currentPage < Math.ceil(totalChequesCount / itemsPerPage),
-        hasPreviousPage: currentPage > 1,
-      },
-      filters: {
-        period,
-        departmentId,
-        studentId,
-        status,
-        bankName,
-        minAmount,
-        maxAmount,
-        startDate,
-        endDate,
-        searchTerm,
-      },
-    };
-
-    res.status(200).json(response);
-  } catch (error) {
-    console.error('Error fetching dashboard stats:', error);
-    res.status(500).json({ error: 'Internal server error' });
+  if (isForCache) {
+    return response;
   }
+
+  return res.status(200).json(
+    ApiResponse.success(response, 'Dashboard stats fetched successfully')
+  );
 }
+
+function getDateFilterByPeriod(period) {
+  const now = new Date();
+  let dateFilter = {};
+
+  switch (period) {
+    case 'today':
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      dateFilter = { issueDate: { gte: today } };
+      break;
+    case 'weekly':
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      dateFilter = { issueDate: { gte: weekAgo } };
+      break;
+    case 'monthly':
+      const monthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+      dateFilter = { issueDate: { gte: monthAgo } };
+      break;
+    case 'quarterly':
+      const quarterAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+      dateFilter = { issueDate: { gte: quarterAgo } };
+      break;
+    case 'yearly':
+      const yearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+      dateFilter = { issueDate: { gte: yearAgo } };
+      break;
+  }
+
+  return dateFilter;
+}
+
+// Export with cache and performance monitoring
+export default asyncHandler(
+  withPerformanceMonitoring(
+    withCache(handler, (req) => CacheKeys.dashboardStats(req.query), 120), // 2 minutes cache
+    'Dashboard Stats API'
+  )
+);

@@ -11,6 +11,8 @@
         "db:studio": "prisma studio",
         "db:generate": "prisma generate",
         "db:seed": "node scripts/seed.js",
+        "db:indexes": "node prisma/indexes.js",
+        "db:check-indexes": "node prisma/indexes.js check",
         "postinstall": "prisma generate"
     },
     "dependencies": {
