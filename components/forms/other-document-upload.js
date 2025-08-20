@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import Image from "next/image";
 import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
@@ -250,18 +251,12 @@ export function OtherDocumentUpload({
                                     <div className="flex-shrink-0">
                                         {isImage(document.fileType) ? (
                                             <div className="relative">
-                                                <img
+                                                <Image
                                                     src={document.url}
                                                     alt="Document preview"
+                                                    width={64}
+                                                    height={64}
                                                     className="w-16 h-16 object-cover rounded-lg border-2 border-gray-200 shadow-sm"
-                                                    onError={(e) => {
-                                                        console.error(
-                                                            "Image failed to load:",
-                                                            document.url
-                                                        );
-                                                        e.target.style.display =
-                                                            "none";
-                                                    }}
                                                 />
                                                 <Button
                                                     type="button"

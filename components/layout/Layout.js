@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -127,7 +128,7 @@ export default function Layout({ children }) {
         <div className="fixed inset-y-0 left-0 flex w-64 flex-col bg-white shadow-xl">
           <div className="flex h-16 items-center justify-between px-4 border-b">
             <div className="flex items-center justify-center  flex-1">
-              <img src="/Logo.png" alt="NWS Logo" className="h-12 w-28" />
+              <Image src="/Logo.png" alt="NWS Logo" width={112} height={48} />
             </div>
             <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}>
               <X className="h-6 w-6" />
@@ -148,7 +149,7 @@ export default function Layout({ children }) {
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex h-16 items-center px-4 border-b">
             <div className="flex items-center justify-center  w-full">
-              <img src="/Logo.png" alt="NWS Logo" className="h-12 w-28" />
+              <Image src="/Logo.png" alt="NWS Logo" width={112} height={48} />
             </div>
           </div>
           <NavLinks />

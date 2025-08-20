@@ -23,7 +23,8 @@ export default function UserManagement() {
   const [formLoading, setFormLoading] = useState(false);
 
   useEffect(() => {
-    if (session?.user?.role === 'admin') fetchUsers();
+    if (session?.user?.role === 'admin') fetchUsers({ page: 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
 
   const fetchUsers = async (params = {}) => {
