@@ -198,7 +198,7 @@ export default function Dashboard() {
             borderWidth: 1,
           },
           {
-            label: 'Total Amount (₹)',
+            label: 'Total Amount (Rs)',
             data: stats.departmentStats.map(dept => dept.totalAmount / 1000),
             backgroundColor: '#10b981',
             borderColor: '#059669',
@@ -221,7 +221,7 @@ export default function Dashboard() {
             tension: 0.4,
           },
           {
-            label: 'Amount (₹)',
+            label: 'Amount (Rs)',
             data: stats.trendData.map(item => item.amount / 1000),
             borderColor: '#10b981',
             backgroundColor: 'rgba(16, 185, 129, 0.1)',
@@ -240,10 +240,10 @@ export default function Dashboard() {
         callbacks: {
           label: function (context) {
             if (
-              context.dataset.label === 'Total Amount (₹)' ||
-              context.dataset.label === 'Amount (₹)'
+                        context.dataset.label === 'Total Amount (Rs)' ||
+          context.dataset.label === 'Amount (Rs)'
             ) {
-              return `${context.dataset.label}: ₹${(context.parsed.y * 1000).toLocaleString()}`;
+                              return `${context.dataset.label}: ${(context.parsed.y * 1000).toLocaleString()} Rs`;
             }
             return `${context.dataset.label}: ${context.parsed.y}`;
           },

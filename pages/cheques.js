@@ -643,7 +643,6 @@ export default function Cheques() {
                   required={true}
                   value={watchedAmount}
                   icon={DollarSign}
-                  description="Enter the cheque amount in your local currency"
                   disabled={editingCheque && session?.user?.role === 'user' ? false : undefined}
                 />
               </div>

@@ -28,7 +28,7 @@ const navigation = [
   { name: 'Cheques', href: '/cheques', icon: Receipt, roles: ['admin', 'user'] },
   { name: 'Service Providers', href: '/service-providers', icon: Briefcase, roles: ['admin'] },
   { name: 'Expense Tracker', href: '/expenses', icon: CreditCard, roles: ['admin', 'user'] },
-  { name: 'Employee Repository', href: '/employee-repository', icon: UserCheck, roles: ['admin', 'user'] },
+  { name: 'Employee Repository', href: '/employee-repository', icon: UserCheck, roles: ['admin'] },
   { name: 'Activity Logs', href: '/activity-logs', icon: Activity, roles: ['admin', 'user'] },
   { name: 'User Management', href: '/admin/users', icon: User, roles: ['admin'] },
 ];

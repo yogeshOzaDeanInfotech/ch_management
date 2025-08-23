@@ -11,11 +11,10 @@ const formatCurrencyForDisplay = value => {
   const numValue = parseFloat(value);
   if (isNaN(numValue)) return value;
   return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
+    style: 'decimal',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(numValue);
+  }).format(numValue) + ' Rs';
 };
 
 // Helper function to parse currency input

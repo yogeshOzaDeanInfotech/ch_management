@@ -38,6 +38,7 @@ import {
   PartyPopper,
   Zap,
   Wifi,
+  Droplets,
   PenTool,
   Search,
   Filter,
@@ -76,6 +77,7 @@ const expenseSchema = z.object({
 const expenseTypeOptions = [
   { value: 'ELECTRICITY_BILL', label: 'Electricity Bill', icon: Zap },
   { value: 'INTERNET_BILL', label: 'Internet Bill', icon: Wifi },
+  { value: 'WATER_BILL', label: 'Water Bill', icon: Droplets },
   { value: 'STATIONARY', label: 'Stationary', icon: PenTool },
   { value: 'HOUSE_KEEPING', label: 'House Keeping', icon: Home },
   { value: 'CAKE_CELEBRATION', label: 'Cake Celebration', icon: Cake },
