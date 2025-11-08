@@ -41,7 +41,7 @@ model Student {
   studentId     String?   @unique @default(uuid())    // ← now non-nullable with UUID default
   name          String
   mobile        String?
-  email         String?   @unique
+  email         String?   
   doj           DateTime?
   skills        String?
   aadhar        String?

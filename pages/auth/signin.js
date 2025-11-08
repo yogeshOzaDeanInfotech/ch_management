@@ -62,7 +62,7 @@ export default function SignIn() {
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">Sign In</CardTitle>
           <CardDescription className="text-center">
-            Enter your credentials to access the NWS Finance Manager System System
+            Enter your credentials to access the NWS Finance Management System
           </CardDescription>
         </CardHeader>
         <CardContent>

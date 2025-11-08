@@ -99,7 +99,6 @@ export default async function handler(req, res) {
         // Prepare data object, only including non-empty values for unique fields
         const studentData = {
           name: name.trim(),
-          mobile: mobile || null,
           doj: doj ? new Date(doj) : null,
           skills: skills || null,
           offerCtc: offerCtc ? parseFloat(offerCtc) : null,
@@ -121,6 +120,11 @@ export default async function handler(req, res) {
         if (email && typeof email === 'string' && email.trim()) {
           studentData.email = email.trim();
         }
+        if (mobile && typeof mobile === 'string' && mobile.trim()) {
+          studentData.mobile = mobile.trim();
+        } else if (mobile === '' || mobile === null || mobile === undefined) {
+          studentData.mobile = null;
+        }
         if (aadhar && typeof aadhar === 'string' && aadhar.trim()) {
           studentData.aadhar = aadhar.trim();
         }
@@ -136,6 +140,17 @@ export default async function handler(req, res) {
             prisma.student.findFirst({
               where: {
                 email: studentData.email,
+                id: { not: id },
+              },
+            })
+          );
+        }
+
+        if (studentData.mobile) {
+          duplicateChecks.push(
+            prisma.student.findFirst({
+              where: {
+                mobile: studentData.mobile,
                 id: { not: id },
               },
             })
@@ -171,6 +186,11 @@ export default async function handler(req, res) {
             if (studentData.email && duplicates[i].email === studentData.email) {
               return res.status(400).json({
                 error: 'Student with this email already exists. Please use a different email.',
+              });
+            }
+            if (studentData.mobile && duplicates[i].mobile === studentData.mobile) {
+              return res.status(400).json({
+                error: 'Student with this phone number already exists. Please use a different phone number.',
               });
             }
             if (studentData.aadhar && duplicates[i].aadhar === studentData.aadhar) {
